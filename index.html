@@ -1,0 +1,2986 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>懇談の時間を組む</title>
+<style>
+  :root {
+    --bg: #f6f0e6;
+    --ink: #1d1a16;
+    --muted: #5e584e;
+    --paper: #fffdf8;
+    --line: #241f1a;
+    --soft: #e7e0d2;
+    --head: #35587a;
+    --x: #e24b3c;
+    --o: #1c7c43;
+    --amber: #c26a12;
+    --amber-bg: #fff1d6;
+    --green-bg: #e5f6eb;
+    --red-bg: #fde8e6;
+    --focus: #e07a2f;
+    --pop: #ff7a59;
+    --mint: #1f9d8a;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: "Yu Gothic UI", "Yu Gothic", "Hiragino Sans", Meiryo, sans-serif;
+    color: var(--ink);
+    background:
+      radial-gradient(circle at 0 0, #ffe7c4 0, transparent 28%),
+      radial-gradient(circle at 100% 0, #d8f6ee 0, transparent 26%),
+      var(--bg);
+    font-size: 16px;
+    line-height: 1.5;
+  }
+  h1, h2, .mincho { font-family: "Yu Mincho", "YuMincho", "Hiragino Mincho ProN", serif; font-weight: 600; }
+  button, input, textarea, select { font: inherit; color: inherit; }
+  button { cursor: pointer; border-radius: 999px; }
+  .slot, .cell, .time-break { border-radius: 0; }
+  button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+  }
+  .top {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 20px;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--head);
+    color: #f6f1e7;
+    padding: 12px 18px 14px;
+    border-bottom: 4px solid var(--pop);
+  }
+  .kicker { margin: 0; font-size: 12px; letter-spacing: 0.12em; }
+  .top h1 { margin: 0; font-size: 28px; letter-spacing: 0.06em; }
+  #brand-sub { margin: 2px 0 0; font-size: 13px; }
+  .tabs { display: flex; gap: 4px; flex-wrap: wrap; }
+  .tabs button, .top-actions button {
+    background: transparent;
+    color: #f6f1e7;
+    border: 1px solid transparent;
+    padding: 8px 14px;
+  }
+  .tabs button.is-on { background: #fff7ee; color: var(--head); box-shadow: 0 4px 0 #ffd0c2; }
+  .top-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .top-actions button { border-color: rgba(246, 241, 231, 0.45); }
+  .saved { font-size: 12px; opacity: 0.85; }
+  .confirm {
+    background: var(--amber-bg);
+    color: #3f2e10;
+    padding: 10px 18px;
+    display: flex;
+    gap: 12px 16px;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .confirm p { margin: 0; }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 18px 16px 48px; }
+  .wrap.wide { max-width: 1280px; }
+  .lead { margin: 0 0 14px; color: var(--muted); }
+  .layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 16px; align-items: start; }
+  .side { position: sticky; top: 12px; max-height: calc(100vh - 28px); display: flex; flex-direction: column; gap: 8px; }
+  body.has-action .side { max-height: calc(100vh - 108px); }
+  .side-head { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+  .muted { color: var(--muted); font-size: 13px; }
+  .search, .field input, .field textarea, .field select, .grow-input {
+    width: 100%;
+    border: 1px solid #e4d3bc;
+    background: white;
+    padding: 8px 10px;
+    border-radius: 12px;
+  }
+  .side-list { overflow: auto; display: flex; flex-direction: column; gap: 4px; min-height: 0; }
+  .person {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    gap: 8px;
+    align-items: center;
+    text-align: left;
+    border: 1px solid #eadfce;
+    background: var(--paper);
+    padding: 7px 8px;
+    border-radius: 14px;
+    box-shadow: 0 4px 0 #f0e4d2;
+  }
+  .person[hidden] { display: none; }
+  .person.is-on { background: #fff6e8; border-color: #e0c48a; }
+  .person.is-bad { box-shadow: inset 3px 0 0 var(--x); }
+  .num { font-variant-numeric: tabular-nums; font-weight: 700; min-width: 1.6em; }
+  .nm { display: block; }
+  .flags { display: flex; gap: 4px; flex-wrap: wrap; }
+  .flags span, .pill {
+    font-size: 11px;
+    border: 0;
+    border-radius: 999px;
+    padding: 1px 7px;
+    background: #efe7da;
+    color: var(--ink);
+  }
+  .flag-note, .flags span.flag-note { background: #ffe7d6; color: #9a4d16; }
+  .flag-sib, .flags span.flag-sib { background: #d8f6ee; color: #0c6b5c; }
+  .flag-elem, .flags span.flag-elem { background: #e4f0ff; color: #245a9e; }
+  .flag-pin, .flags span.flag-pin { background: #fff1b8; color: #8a5a12; }
+  .flag-bad, .flags span.flag-bad { background: #ffd9d4; color: #9d241c; }
+  .flag-warn { background: #fff1b8; color: #8a5a12; }
+  .badge { font-size: 12px; color: var(--muted); white-space: nowrap; }
+  .side-add, .btn, .primary, .textish {
+    border: 1px solid #241f1a;
+    background: var(--paper);
+    padding: 8px 12px;
+  }
+  .primary { background: var(--pop); color: white; border-color: var(--pop); box-shadow: 0 3px 0 #d45538; }
+  .textish { border-color: transparent; background: transparent; color: var(--head); padding: 4px 6px; text-decoration: underline; }
+  .sheet, .card, .panel, .day, .hero, .warnbox, .okbox, .unplaced, .hold, .confirm, #toast {
+    border-radius: 16px;
+  }
+  .sheet, .card, .panel, .day {
+    background: var(--paper);
+    border: 1px solid #eadfce;
+    box-shadow: 0 10px 28px rgba(70, 50, 20, 0.06);
+  }
+  .sheet { padding: 18px 18px 20px; }
+  .name-row { display: flex; gap: 12px; align-items: end; flex-wrap: wrap; }
+  .field { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); }
+  .field.grow { flex: 1; min-width: 180px; }
+  .field input, .field textarea { color: var(--ink); }
+  .name-row input { font-size: 22px; }
+  .num-field { width: 7rem; }
+  .warn { color: var(--x); margin: 6px 0; }
+  .sec-title { margin: 18px 0 8px; font-size: 18px; }
+  .grid-wrap { overflow: auto; border-radius: 16px; border: 1px solid #eadfce; box-shadow: 0 10px 24px rgba(70, 50, 20, 0.06); }
+  table.paper { border-collapse: collapse; width: 100%; min-width: 720px; table-layout: fixed; }
+  table.paper th, table.paper td { border: 1px solid #eadfce; padding: 0; }
+  table.paper thead th { background: #f3e4cf; color: #141210; font-weight: 700; text-align: center; padding: 6px 4px; vertical-align: bottom; position: sticky; top: 0; z-index: 2; font-size: 15px; }
+  table.paper tbody th { width: 108px; background: #faf6ef; color: #141210; font-variant-numeric: tabular-nums; font-weight: 700; font-size: 13px; padding: 0 6px; }
+  .elem-tag { display: block; margin-top: 2px; font-size: 11px; font-weight: 600; color: var(--amber); }
+  .day-actions { display: flex; flex-direction: row; flex-wrap: wrap; gap: 2px; margin-top: 4px; justify-content: center; }
+  .day-actions button { font-size: 11px; padding: 1px 4px; border: 1px solid #cfc6b6; background: white; line-height: 1.3; }
+  .cell {
+    width: 100%;
+    height: 36px;
+    border: 0;
+    background: white;
+    font-size: 22px;
+    font-weight: 700;
+    line-height: 1;
+  }
+  .cell.is-x { color: var(--x); background: #fff6f5; }
+  .cell.is-o { color: var(--o); background: #f3fbf6; }
+  .cell.is-active { box-shadow: inset 0 0 0 3px var(--focus); }
+  .cell { scroll-margin: 80px; }
+  .keybar { color: var(--muted); font-size: 13px; }
+  .sib-line { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 2px; font-size: 18px; margin: 8px 0; }
+  .sib-line input {
+    font-size: 18px;
+    border: none;
+    border-bottom: 1px solid var(--line);
+    background: #fffdf6;
+    text-align: center;
+    padding: 2px 4px;
+  }
+  .sib-line input.w-num { width: 4.2rem; }
+  .sib-line input.w-name { width: 11rem; text-align: left; }
+  .note-box { width: 100%; min-height: 7rem; font-size: 16px; line-height: 1.6; }
+  .hero { background: var(--paper); padding: 28px 22px; border: 1px solid #eadfce; }
+  .hero ol { padding-left: 1.2em; }
+  .actionbar {
+    position: fixed;
+    left: 0; right: 0; bottom: 0;
+    z-index: 15;
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    align-items: center;
+    flex-wrap: wrap;
+    background: #fffdf8;
+    border-top: 1px solid var(--line);
+    padding: 10px 16px;
+    box-shadow: 0 -8px 24px rgba(40, 30, 10, 0.08);
+  }
+  body.has-action { padding-bottom: 76px; }
+  .action-buttons { display: flex; gap: 8px; flex-wrap: wrap; }
+  #identity-line { font-size: 18px; }
+  #mark-count { margin-left: 12px; color: var(--x); font-weight: 700; }
+  #toast[hidden] { display: none; }
+  #toast {
+    position: fixed;
+    z-index: 30;
+    left: 50%;
+    bottom: 88px;
+    transform: translateX(-50%);
+    max-width: min(640px, calc(100% - 24px));
+    background: var(--head);
+    color: white;
+    padding: 12px 16px;
+    border-radius: 999px;
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.2);
+  }
+  body:not(.has-action) #toast { bottom: 16px; }
+  .stats { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin-bottom: 10px; }
+  .warnbox, .okbox {
+    padding: 10px 12px;
+    margin: 0 0 12px;
+    background: var(--amber-bg);
+  }
+  .warnbox ul, .okbox ul { margin: 6px 0 0; padding-left: 1.2em; }
+  .okbox { background: var(--green-bg); }
+  .board { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 16px; align-items: start; }
+  .slot {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 4px;
+    width: 100%;
+    min-height: 44px;
+    border: 0;
+    background: white;
+    padding: 6px 8px;
+    text-align: left;
+    position: relative;
+  }
+  .slot .who { font-size: 18px; font-weight: 700; line-height: 1.2; color: #141210; }
+  .slot .tags { display: none; }
+  .slot .detail-toggle {
+    margin: 0;
+    padding: 0 4px;
+    box-shadow: none;
+    border-radius: 4px;
+    font-size: 11px;
+    line-height: 1.6;
+  }
+  .slot .detail-toggle.flag-pin { background: #fff1b8; color: #6d4a10; }
+  .slot .detail-toggle.flag-sib { background: #d8f6ee; color: #0c6b5c; }
+  .slot .detail-toggle.flag-note { background: #ffe7d6; color: #9a4d16; }
+  .slot .detail-toggle.flag-elem { background: #e4f0ff; color: #245a9e; }
+  .slot .detail-toggle.flag-bad { background: #ffd9d4; color: #9d241c; }
+  .slot .detail-toggle.is-on { outline: 2px solid var(--head); }
+  .slot.ok { background: var(--green-bg); }
+  .slot.blocked {
+    background: repeating-linear-gradient(-45deg, #f6f3ec, #f6f3ec 5px, #e6e0d4 5px, #e6e0d4 9px);
+    color: #8a8175;
+  }
+  .slot.mine { background: #fff1d6; box-shadow: inset 0 0 0 2px var(--focus); }
+  .slot.swap { background: #fde8e6; }
+  .slot.conflict { box-shadow: inset 0 0 0 2px var(--x); }
+  .slot.is-break { background: #e7f2f6; box-shadow: inset 0 0 0 2px #6f9aab; color: #1d4e63; }
+  .time-break {
+    display: block;
+    width: 100%;
+    border: 0;
+    background: transparent;
+    font: inherit;
+    font-weight: 700;
+    text-align: left;
+    padding: 8px 6px;
+  }
+  .time-break.is-on, table.paper tbody th.is-break { background: #d5e6ee; }
+  .stats button.is-on { background: #1d4e63; color: #f4f8fa; border-color: #1d4e63; }
+  .meet.is-break { background: #e7f2f6; }
+  .detail-toggle {
+    align-self: flex-start;
+    border: 0;
+    background: #fff4ec;
+    color: #c4532e;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1.4;
+    padding: 2px 8px;
+    margin-top: 2px;
+    box-shadow: 0 2px 0 #ffd0c2;
+  }
+  .detail-toggle.is-on { background: var(--pop); color: white; box-shadow: 0 2px 0 #d45538; }
+  .status-panel { margin-top: 8px; padding: 8px 10px; background: white; border: 1px solid #eadfce; border-radius: 12px; }
+  .status-row { display: grid; grid-template-columns: 5.5rem 1fr; gap: 8px; padding: 6px 0; border-top: 1px solid #f3e6d4; }
+  .status-row:first-child { border-top: 0; }
+  .status-row span { font-weight: 700; }
+  .status-row p { margin: 0; white-space: pre-wrap; }
+  .status-panel.is-collapsed { display: none; }
+  #detail-bubble {
+    position: fixed;
+    z-index: 40;
+    background: white;
+    border: 2px solid var(--head);
+    border-radius: 18px;
+    padding: 12px 14px 14px;
+    box-shadow: 0 16px 36px rgba(40, 40, 70, 0.18);
+  }
+  #detail-bubble::before {
+    content: "";
+    position: absolute;
+    left: var(--tail, 28px);
+    width: 14px;
+    height: 14px;
+    background: white;
+    transform: translateX(-50%) rotate(45deg);
+  }
+  #detail-bubble:not(.is-above)::before { top: -8px; border-left: 2px solid var(--head); border-top: 2px solid var(--head); }
+  #detail-bubble.is-above::before { bottom: -8px; border-right: 2px solid var(--head); border-bottom: 2px solid var(--head); }
+  .bubble-title { display: flex; justify-content: space-between; gap: 8px; align-items: center; margin: 0 0 6px; }
+  #detail-bubble .status-row span {
+    justify-self: start;
+    border-radius: 999px;
+    padding: 1px 8px;
+    font-size: 12px;
+  }
+  .unplaced { margin-top: 12px; padding: 12px; background: var(--red-bg); border: 1px solid #e7c4c0; }
+  .unplaced p { margin: 4px 0 8px; }
+  .unplaced-list, .unplaced .moves { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .unplaced-name {
+    border: 1px solid var(--x);
+    background: white;
+    padding: 8px 10px;
+    font-weight: 700;
+    text-align: left;
+  }
+  .unplaced-name span { display: block; font-size: 12px; font-weight: 600; color: var(--muted); }
+  .unplaced-name.is-on { background: var(--amber-bg); box-shadow: inset 0 0 0 2px var(--focus); }
+  .hold { margin-top: 12px; padding: 12px; background: #fffaf0; border: 1px solid #e0c48a; }
+  .hold p { margin: 4px 0; white-space: pre-wrap; }
+  .filters { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+  .filters button.is-on { background: var(--head); color: #fff7ee; box-shadow: 0 3px 0 #d7c4a4; }
+  .card { padding: 14px 16px; margin: 10px 0; }
+  .card.is-bad { box-shadow: inset 4px 0 0 var(--x); }
+  .card-head { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; align-items: baseline; }
+  .card h3 { margin: 0; font-size: 20px; }
+  .parent-note { white-space: pre-wrap; background: #fff8e8; padding: 10px 12px; margin: 8px 0; }
+  .moves { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+  .day { padding: 12px 14px; margin: 12px 0; }
+  .day h3 { margin: 0 0 8px; }
+  .meet { display: grid; grid-template-columns: 11rem 1fr; gap: 8px; padding: 6px 0; border-top: 1px solid #eee6d8; }
+  .when { font-variant-numeric: tabular-nums; font-weight: 700; }
+  .settings-grid { display: grid; gap: 14px; }
+  .date-edit { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 6px 0; }
+  .date-edit input[type="text"] { flex: 1; min-width: 180px; }
+  .check { display: flex; gap: 6px; align-items: center; }
+  .print-only, .sheet-foot { display: none; }
+  @media (max-width: 860px) {
+    .layout, .board { grid-template-columns: 1fr; }
+    .side { position: relative; max-height: 280px; }
+    .actionbar { align-items: stretch; }
+  }
+  @media print {
+    @page { size: A4 landscape; margin: 10mm; }
+    body { background: white; padding: 0; }
+    .no-print, #toast, .actionbar { display: none !important; }
+    .print-only { display: block; }
+    .sheet, .card, .day, .panel { box-shadow: none; }
+    .wrap { max-width: none; padding: 0; }
+    .meet, .card { break-inside: avoid; }
+    .status-panel.is-collapsed { display: block; }
+    .detail-toggle, #detail-bubble { display: none !important; }
+    body.print-sheet { background: white !important; }
+    body.print-sheet .top,
+    body.print-sheet .confirm,
+    body.print-sheet .lead,
+    body.print-sheet .stats,
+    body.print-sheet .warnbox,
+    body.print-sheet .okbox,
+    body.print-sheet .side,
+    body.print-sheet .unplaced,
+    body.print-sheet .hold,
+    body.print-sheet .day-sheet,
+    body.print-sheet #detail-bubble,
+    body.print-sheet #toast { display: none !important; }
+    body.print-sheet .slot .detail-toggle { display: inline !important; font-size: 8pt; padding: 0 1px; box-shadow: none !important; }
+    body.print-sheet .wrap { padding: 0; }
+    body.print-sheet .board { display: block; }
+    body.print-sheet .grid-wrap { overflow: visible; border: 0; box-shadow: none; border-radius: 0; }
+    body.print-sheet .print-only h1 { font-size: 14pt; margin: 0 0 3mm; }
+    body.print-sheet table.paper { min-width: 0; width: 100%; page-break-inside: avoid; }
+    body.print-sheet table.paper th,
+    body.print-sheet table.paper td { border-color: #222 !important; }
+    body.print-sheet .slot { min-height: 0; padding: 1.2mm 1.5mm; background: white !important; box-shadow: none !important; }
+    body.print-sheet .slot .who { font-size: 12pt; }
+    body.print-sheet .sheet-foot { display: block !important; margin: 2mm 0 0; font-size: 9pt; }
+  }
+</style>
+</head>
+<body>
+<script>
+window.onerror = function (msg) {
+  var el = document.getElementById("boot-error");
+  if (!el) {
+    el = document.createElement("pre");
+    el.id = "boot-error";
+    el.style.cssText = "white-space:pre-wrap;padding:16px;background:#fff;color:#8d1d18;";
+    document.body.prepend(el);
+  }
+  el.textContent = "画面を開けませんでした。\n" + msg;
+};
+</script>
+<div id="toast" role="status" hidden></div>
+<input id="file-import" type="file" accept="application/json,.json" hidden>
+<div id="app"></div>
+<script>
+const STORAGE_KEY = "kondan-scheduler-v1";
+
+const ui = {
+  view: "entry",
+  currentId: null,
+  holdId: null,
+  activeSlot: null,
+  afterFocus: null,
+  reviewFilter: "attention",
+  query: "",
+  timesText: null,
+  rosterText: "",
+  boardSort: "number",
+  importMode: "replace",
+  detailId: null,
+  detailWhere: "",
+};
+
+const undoStack = [];
+
+/*PLANNER_START*/
+function norm(s) {
+  return String(s ?? "")
+    .replace(/[０-９]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) - 0xfee0))
+    .replace(/\s/g, "");
+}
+function normName(s) {
+  return norm(s).replace(/[・.．]/g, "");
+}
+function normClass(s) {
+  return norm(s).replace(/組$/g, "").replace(/年$/g, "");
+}
+function cmpNum(a, b) {
+  const na = parseInt(norm(a), 10);
+  const nb = parseInt(norm(b), 10);
+  const aOk = !Number.isNaN(na);
+  const bOk = !Number.isNaN(nb);
+  if (aOk && bOk && na !== nb) return na - nb;
+  if (aOk !== bOk) return aOk ? -1 : 1;
+  return String(a ?? "").localeCompare(String(b ?? ""), "ja");
+}
+function normalizeTime(raw) {
+  let s = String(raw || "").trim();
+  if (!s) return "";
+  s = s.replace(/[～~〜].*$/, "");
+  s = s.replace(/：/g, ":").replace(/時/g, ":").replace(/分/g, "");
+  s = s.replace(/[０-９]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) - 0xfee0));
+  s = s.trim();
+  const m = s.match(/^(\d{1,2}):(\d{2})$/);
+  if (m) {
+    const hh = Number(m[1]);
+    const mm = Number(m[2]);
+    if (hh > 23 || mm > 59) return "";
+    return String(hh).padStart(2, "0") + ":" + String(mm).padStart(2, "0");
+  }
+  const m2 = s.match(/^(\d{3,4})$/);
+  if (m2) {
+    const v = m2[1].padStart(4, "0");
+    const hh = Number(v.slice(0, 2));
+    const mm = Number(v.slice(2));
+    if (hh > 23 || mm > 59) return "";
+    return String(hh).padStart(2, "0") + ":" + String(mm).padStart(2, "0");
+  }
+  return "";
+}
+function effectiveSiblings(student) {
+  return (student.siblings || []).filter((sib) =>
+    norm(sib.grade) || norm(sib.className) || norm(sib.number) || normName(sib.name)
+  );
+}
+function siblingMatchesStudent(sib, stu) {
+  if (norm(sib.number)) return norm(sib.number) === norm(stu.number);
+  return !!(normName(sib.name) && normName(sib.name) === normName(stu.name));
+}
+function importedWhen(sib, otherClasses) {
+  for (const cls of otherClasses || []) {
+    if (normClass(cls.grade) !== normClass(sib.grade)) continue;
+    if (normClass(cls.className) !== normClass(sib.className)) continue;
+    const stu = (cls.students || []).find((st) => siblingMatchesStudent(sib, st));
+    if (!stu || !stu.assigned) continue;
+    const date = (cls.dates || []).find((d) => d.id === stu.assigned.dateId);
+    if (!date) continue;
+    return {
+      dateLabel: date.label,
+      time: stu.assigned.time,
+      who: cls.grade + "年" + cls.className + "組 " + stu.number + "番 " + (stu.name || ""),
+    };
+  }
+  return null;
+}
+function manualWhen(sib, settings) {
+  if (!sib || !sib.whenDateId || !sib.whenTime) return null;
+  const date = (settings.dates || []).find((d) => d.id === sib.whenDateId);
+  if (!date) return null;
+  return { dateLabel: date.label, time: sib.whenTime, who: "手入力" };
+}
+function blocksForStudent(student, settings, otherClasses) {
+  const out = [];
+  for (const sib of effectiveSiblings(student)) {
+    let when = null;
+    if (!sib.ignoreImport) when = importedWhen(sib, otherClasses);
+    if (!when) when = manualWhen(sib, settings);
+    if (when) out.push(when);
+  }
+  return out;
+}
+function planAssignments(input) {
+  const students = input.students || [];
+  const dates = input.dates || [];
+  const times = input.times || [];
+  const fillOrder = input.fillOrder || "early";
+  const blocks = input.blocks || {};
+  const hasO = input.hasO || {};
+  const closed = new Set(input.closed || []);
+  const slots = [];
+  dates.forEach((d, di) => {
+    times.forEach((t, ti) => {
+      slots.push({
+        dateId: d.id,
+        dateLabel: d.label,
+        time: t,
+        di: di,
+        ti: ti,
+        elementary: !!d.elementary,
+        key: d.id + "|" + t,
+      });
+    });
+  });
+  const occupied = new Map();
+  const assignments = {};
+  const clearedPinned = [];
+  const entered = students.filter((s) => s.status === "entered");
+  for (const s of entered) {
+    if (!s.pinned || !s.assigned) continue;
+    if (closed.has(s.assigned.dateId + "|" + s.assigned.time)) clearedPinned.push(s.id);
+  }
+  const pinned = entered.filter((s) => {
+    if (!s.pinned || !s.assigned) return false;
+    const key = s.assigned.dateId + "|" + s.assigned.time;
+    if (closed.has(key)) return false;
+    return slots.some((sl) => sl.key === key);
+  });
+  pinned.sort((a, b) => cmpNum(a.number, b.number));
+  for (const s of pinned) {
+    const key = s.assigned.dateId + "|" + s.assigned.time;
+    if (occupied.has(key)) {
+      assignments[s.id] = null;
+      clearedPinned.push(s.id);
+      continue;
+    }
+    occupied.set(key, s.id);
+    assignments[s.id] = { dateId: s.assigned.dateId, time: s.assigned.time };
+  }
+  const fixed = new Set(pinned.filter((s) => assignments[s.id]).map((s) => s.id));
+  const pool = entered.filter((s) => !fixed.has(s.id));
+  function blocked(s, sl) {
+    return s.marks && s.marks[sl.key] === "x";
+  }
+  function openCount(s) {
+    let n = 0;
+    for (const sl of slots) if (!blocked(s, sl) && !closed.has(sl.key)) n += 1;
+    return n;
+  }
+  const tightCut = Math.max(4, Math.ceil(slots.length * 0.15));
+  pool.sort((a, b) => {
+    const ca = openCount(a);
+    const cb = openCount(b);
+    const aTight = ca <= tightCut;
+    const bTight = cb <= tightCut;
+    if (aTight !== bTight) return aTight ? -1 : 1;
+    if (aTight && ca !== cb) return ca - cb;
+    const aBlock = (blocks[a.id] || []).length ? 0 : 1;
+    const bBlock = (blocks[b.id] || []).length ? 0 : 1;
+    if (aBlock !== bBlock) return aBlock - bBlock;
+    if (ca !== cb) return ca - cb;
+    return cmpNum(a.number, b.number);
+  });
+  function loadOf(dateId) {
+    let n = 0;
+    for (const id of occupied.values()) {
+      const a = assignments[id];
+      if (a && a.dateId === dateId) n += 1;
+    }
+    return n;
+  }
+  function score(sl, s) {
+    const bks = blocks[s.id] || [];
+    let sc = 0;
+    if (bks.some((b) => b.dateLabel === sl.dateLabel && b.time === sl.time)) sc += 10000;
+    if (hasO[s.id] && !(s.marks && s.marks[sl.key] === "o")) sc += 500;
+    if (s.elementarySibling && sl.elementary) sc += 200;
+    if (fillOrder === "balance") sc += loadOf(sl.dateId) * 30 + sl.ti;
+    else sc += sl.di * 10 + sl.ti;
+    if (bks.length) {
+      const adj = bks.some((b) => {
+        const bi = times.indexOf(b.time);
+        return b.dateLabel === sl.dateLabel && bi >= 0 && Math.abs(bi - sl.ti) === 1;
+      });
+      const same = bks.some((b) => b.dateLabel === sl.dateLabel && b.time !== sl.time);
+      if (adj) sc -= 80;
+      else if (same) sc -= 40;
+    }
+    return sc;
+  }
+  for (const s of pool) {
+    const options = slots.filter((sl) => !occupied.has(sl.key) && !blocked(s, sl) && !closed.has(sl.key));
+    if (!options.length) {
+      assignments[s.id] = null;
+      continue;
+    }
+    options.sort((a, b) => score(a, s) - score(b, s) || a.di - b.di || a.ti - b.ti);
+    const pick = options[0];
+    occupied.set(pick.key, s.id);
+    assignments[s.id] = { dateId: pick.dateId, time: pick.time };
+  }
+  return { assignments: assignments, clearedPinned: clearedPinned };
+}
+function pullSameClassTogether(students, ctx) {
+  const grade = ctx.grade;
+  const className = ctx.className;
+  const dates = ctx.dates || [];
+  const times = ctx.times || [];
+  const blocks = ctx.blocks || {};
+  const closed = new Set(ctx.closed || []);
+  const byId = new Map(students.map((s) => [s.id, s]));
+  function freeCount(s) {
+    let n = 0;
+    for (const d of dates) {
+      for (const t of times) {
+        if (!(s.marks && s.marks[d.id + "|" + t] === "x")) n += 1;
+      }
+    }
+    return n;
+  }
+  function matesOf(s) {
+    const ids = new Set();
+    function take(owner, sib) {
+      if (normClass(sib.grade) !== normClass(grade)) return;
+      if (normClass(sib.className) !== normClass(className)) return;
+      for (const o of students) {
+        if (o.id === owner.id) continue;
+        if (siblingMatchesStudent(sib, o)) ids.add(o.id);
+      }
+    }
+    for (const sib of s.siblings || []) take(s, sib);
+    for (const o of students) {
+      if (o.id === s.id) continue;
+      for (const sib of o.siblings || []) {
+        if (normClass(sib.grade) !== normClass(grade)) continue;
+        if (normClass(sib.className) !== normClass(className)) continue;
+        if (siblingMatchesStudent(sib, s)) ids.add(o.id);
+      }
+    }
+    return [...ids].map((id) => byId.get(id)).filter((m) => m && m.status === "entered" && m.assigned);
+  }
+  function adjacent(a, b) {
+    if (!a || !b || a.dateId !== b.dateId) return false;
+    return Math.abs(times.indexOf(a.time) - times.indexOf(b.time)) === 1;
+  }
+  for (let pass = 0; pass < 3; pass += 1) {
+    let moved = false;
+    for (const s of students) {
+      if (s.pinned || s.status !== "entered" || !s.assigned) continue;
+      if ((blocks[s.id] || []).length) continue;
+      const mates = matesOf(s);
+      if (!mates.length) continue;
+      if (mates.some((m) => adjacent(s.assigned, m.assigned))) continue;
+      mates.sort((a, b) => freeCount(a) - freeCount(b));
+      const mate = mates[0];
+      if (freeCount(s) < freeCount(mate)) continue;
+      const mi = times.indexOf(mate.assigned.time);
+      const candidates = [];
+      if (mi > 0) candidates.push(times[mi - 1]);
+      if (mi >= 0 && mi < times.length - 1) candidates.push(times[mi + 1]);
+      const occ = new Set(
+        students.filter((o) => o.assigned && o.id !== s.id).map((o) => o.assigned.dateId + "|" + o.assigned.time)
+      );
+      for (const t of candidates) {
+        const key = mate.assigned.dateId + "|" + t;
+        if (occ.has(key)) continue;
+        if (closed.has(key)) continue;
+        if (s.marks && s.marks[key] === "x") continue;
+        s.assigned = { dateId: mate.assigned.dateId, time: t };
+        moved = true;
+        break;
+      }
+    }
+    if (!moved) break;
+  }
+}
+/*PLANNER_END*/
+
+function uid() {
+  return Math.random().toString(36).slice(2, 10);
+}
+function blankSib() {
+  return { grade: "", className: "", number: "", name: "", whenDateId: "", whenTime: "", ignoreImport: false };
+}
+function blankStudent(number) {
+  return {
+    id: uid(),
+    number: String(number ?? ""),
+    name: "",
+    marks: {},
+    siblings: [blankSib(), blankSib()],
+    note: "",
+    teacherMemo: "",
+    elementarySibling: false,
+    status: "pending",
+    assigned: null,
+    pinned: false,
+    reviewed: false,
+  };
+}
+function normalizeSib(sib) {
+  const base = blankSib();
+  return Object.assign(base, sib || {}, {
+    grade: sib && sib.grade != null ? String(sib.grade) : "",
+    className: sib && sib.className != null ? String(sib.className) : "",
+    number: sib && sib.number != null ? String(sib.number) : "",
+    name: sib && sib.name ? String(sib.name) : "",
+    whenDateId: sib && sib.whenDateId ? String(sib.whenDateId) : "",
+    whenTime: sib && sib.whenTime ? String(sib.whenTime) : "",
+    ignoreImport: !!(sib && sib.ignoreImport),
+  });
+}
+function normalizeStudent(s) {
+  const sibs = Array.isArray(s.siblings) ? s.siblings.map(normalizeSib) : [];
+  while (sibs.length < 2) sibs.push(blankSib());
+  const marks = {};
+  if (s.marks && typeof s.marks === "object") {
+    for (const key of Object.keys(s.marks)) {
+      if (s.marks[key] === "x" || s.marks[key] === "o") marks[key] = s.marks[key];
+    }
+  }
+  return {
+    id: s.id || uid(),
+    number: s.number != null ? String(s.number) : "",
+    name: s.name || "",
+    marks: marks,
+    siblings: sibs,
+    note: s.note || "",
+    teacherMemo: s.teacherMemo || "",
+    elementarySibling: !!s.elementarySibling,
+    status: s.status === "entered" || s.status === "noform" || s.status === "pending" ? s.status : "pending",
+    assigned: s.assigned && s.assigned.dateId && s.assigned.time ? { dateId: s.assigned.dateId, time: s.assigned.time } : null,
+    pinned: !!s.pinned,
+    reviewed: !!s.reviewed,
+  };
+}
+function defaultState() {
+  return {
+    version: 1,
+    settings: {
+      schoolName: "",
+      grade: "",
+      className: "",
+      title: "2学期三者懇談",
+      fillOrder: "early",
+      confirmed: false,
+      breaks: [],
+      dates: [
+        { id: "d1210", label: "12月10日（木）", elementary: true },
+        { id: "d1211", label: "12月11日（金）", elementary: true },
+        { id: "d1214", label: "12月14日（月）", elementary: false },
+        { id: "d1215", label: "12月15日（火）", elementary: false },
+      ],
+      times: ["14:00", "14:15", "14:30", "14:45", "15:00", "15:15", "15:30", "15:45", "16:00", "16:15", "16:30"],
+    },
+    students: [],
+    otherClasses: [],
+  };
+}
+function dateLabelFromId(id) {
+  const m = String(id || "").match(/(\d{4})-(\d{2})-(\d{2})/);
+  if (!m) return String(id || "新しい日");
+  const dt = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  const days = ["日", "月", "火", "水", "木", "金", "土"];
+  return Number(m[2]) + "月" + Number(m[3]) + "日（" + days[dt.getDay()] + "）";
+}
+function splitSlot(slot) {
+  const text = String(slot || "");
+  const i = text.indexOf("|");
+  if (i < 0) return null;
+  const dateId = text.slice(0, i);
+  const time = normalizeTime(text.slice(i + 1));
+  if (!dateId || !time) return null;
+  return { dateId: dateId, time: time };
+}
+function buildTimes(start, end, minutes) {
+  const step = Number(minutes) || 15;
+  let cur = toMin(normalizeTime(start));
+  const last = toMin(normalizeTime(end));
+  const out = [];
+  if (!normalizeTime(start) || !normalizeTime(end) || Number.isNaN(cur) || Number.isNaN(last) || step <= 0) return out;
+  while (cur <= last && out.length < 48) {
+    out.push(fromMin(cur));
+    cur += step;
+  }
+  return out;
+}
+function isForeignFile(data) {
+  if (!data || !Array.isArray(data.students)) return false;
+  const sample = data.students[0];
+  if (sample && (Array.isArray(sample.unavailable) || typeof sample.assigned === "string")) return true;
+  const firstDate = data.settings && data.settings.dates && data.settings.dates[0];
+  if (firstDate && firstDate.date && !firstDate.label) return true;
+  if (data.settings && data.settings.startTime && !Array.isArray(data.settings.times)) return true;
+  return false;
+}
+function convertForeign(data) {
+  const settingsIn = data.settings || {};
+  const dates = (settingsIn.dates || []).map((d) => {
+    const id = d.id || d.date || uid();
+    const key = String(d.date || d.id || "");
+    return {
+      id: id,
+      label: d.label || dateLabelFromId(key),
+      elementary: !!d.elementary || /-12-10$/.test(key) || /-12-11$/.test(key),
+    };
+  });
+  let times = Array.isArray(settingsIn.times) ? settingsIn.times.map(normalizeTime).filter(Boolean) : [];
+  if (!times.length) times = buildTimes(settingsIn.startTime, settingsIn.endTime, settingsIn.slotMinutes);
+  const students = (data.students || []).map((s) => {
+    const marks = {};
+    (s.unavailable || []).forEach((slot) => {
+      const part = splitSlot(slot);
+      if (part) marks[part.dateId + "|" + part.time] = "x";
+    });
+    if (s.marks && typeof s.marks === "object" && !Array.isArray(s.marks)) {
+      Object.keys(s.marks).forEach((key) => {
+        if (s.marks[key] === "x" || s.marks[key] === "o") marks[key] = s.marks[key];
+      });
+    }
+    const pref = typeof s.preferred === "string" ? splitSlot(s.preferred) : null;
+    if (pref && marks[pref.dateId + "|" + pref.time] !== "x") marks[pref.dateId + "|" + pref.time] = "o";
+    const siblings = (s.siblings || []).map((sib) => {
+      const when = splitSlot(sib.slotId || "");
+      return {
+        grade: sib.grade != null && String(sib.grade) !== "" ? String(sib.grade) : (sib.year != null ? String(sib.year) : ""),
+        className: sib.className != null ? String(sib.className) : "",
+        number: sib.number != null ? String(sib.number) : "",
+        name: sib.name || "",
+        whenDateId: when ? when.dateId : (sib.whenDateId || ""),
+        whenTime: when ? when.time : (sib.whenTime || ""),
+        ignoreImport: !!sib.ignoreImport,
+      };
+    });
+    const note = s.note || s.memo || "";
+    const assigned = s.assigned && typeof s.assigned === "object" ? s.assigned : splitSlot(s.assigned);
+    const realSib = siblings.some((sib) => norm(sib.grade) || norm(sib.className) || norm(sib.number) || normName(sib.name));
+    const hasContent = !!(s.name || (s.unavailable && s.unavailable.length) || note || assigned || realSib);
+    return {
+      id: s.id,
+      number: s.number,
+      name: s.name || "",
+      marks: marks,
+      siblings: siblings,
+      note: note,
+      teacherMemo: s.teacherMemo || s._reason || "",
+      elementarySibling: !!s.elementarySibling || /小学校|よつば/.test(note),
+      status: s.status || (hasContent ? "entered" : "pending"),
+      assigned: assigned,
+      pinned: !!(s.pinned || s.locked),
+      reviewed: !!s.reviewed,
+    };
+  });
+  const year = settingsIn.yearLabel ? String(settingsIn.yearLabel) : "";
+  let title = settingsIn.title || "2学期三者懇談";
+  if (year && title.indexOf(year) < 0) title = year + " " + title;
+  return {
+    version: 1,
+    settings: {
+      schoolName: settingsIn.schoolName || "",
+      grade: settingsIn.grade != null ? String(settingsIn.grade) : "",
+      className: settingsIn.className != null ? String(settingsIn.className) : "",
+      title: title,
+      fillOrder: settingsIn.fillOrder === "balance" ? "balance" : "early",
+      confirmed: true,
+      dates: dates,
+      times: times,
+    },
+    students: students,
+    otherClasses: Array.isArray(data.otherClasses) ? data.otherClasses : [],
+  };
+}
+function prepareImport(data) {
+  return isForeignFile(data) ? convertForeign(data) : data;
+}
+function normalizeState(data) {
+  const base = defaultState();
+  const settings = Object.assign({}, base.settings, (data && data.settings) || {});
+  settings.schoolName = settings.schoolName || "";
+  settings.grade = settings.grade != null ? String(settings.grade) : "";
+  settings.className = settings.className != null ? String(settings.className) : "";
+  if (!Array.isArray(settings.dates) || !settings.dates.length) settings.dates = base.settings.dates;
+  settings.dates = settings.dates.map((d) => ({
+    id: d.id || uid(),
+    label: d.label || dateLabelFromId(d.date || d.id),
+    elementary: !!d.elementary,
+  }));
+  const times = (Array.isArray(settings.times) ? settings.times : []).map(normalizeTime).filter(Boolean);
+  settings.times = times.length ? times : base.settings.times.slice();
+  if (settings.fillOrder !== "balance") settings.fillOrder = "early";
+  settings.confirmed = !!settings.confirmed;
+  const validSlots = new Set();
+  settings.dates.forEach((d) => settings.times.forEach((t) => validSlots.add(d.id + "|" + t)));
+  settings.breaks = (Array.isArray(settings.breaks) ? settings.breaks : []).map(String).filter((k) => validSlots.has(k));
+  return {
+    version: 1,
+    settings: settings,
+    students: ((data && data.students) || []).map(normalizeStudent),
+    otherClasses: (Array.isArray(data && data.otherClasses) ? data.otherClasses : []).filter((c) => c && Array.isArray(c.students)),
+  };
+}
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return defaultState();
+    const data = normalizeState(JSON.parse(raw));
+    const untouched = !data.students.length && !data.otherClasses.length;
+    if (untouched && data.settings.schoolName === "守口市立大久保中学校" && data.settings.grade === "1" && data.settings.className === "1") {
+      data.settings.schoolName = "";
+      data.settings.grade = "";
+      data.settings.className = "";
+    }
+    return data;
+  } catch (err) {
+    return defaultState();
+  }
+}
+
+let state = loadState();
+let memoryOnly = false;
+
+function h(s) {
+  return String(s ?? "").replace(/[&<>"']/g, (ch) => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;",
+  }[ch]));
+}
+function classLabel() {
+  const grade = String(state.settings.grade || "").trim();
+  const cls = String(state.settings.className || "").trim();
+  if (!grade && !cls) return "";
+  return grade + "年" + cls + "組";
+}
+function brandText() {
+  return [state.settings.schoolName, classLabel(), state.settings.title].map((part) => String(part || "").trim()).filter(Boolean).join("　");
+}
+function sortedStudents() {
+  return state.students.slice().sort((a, b) => cmpNum(a.number, b.number) || a.name.localeCompare(b.name, "ja"));
+}
+function current() {
+  return state.students.find((s) => s.id === ui.currentId) || null;
+}
+function nextNumber() {
+  let max = 0;
+  for (const s of state.students) {
+    const n = parseInt(norm(s.number), 10);
+    if (!Number.isNaN(n)) max = Math.max(max, n);
+  }
+  return max + 1;
+}
+function sheetHasContent(s) {
+  if (!s) return false;
+  if (normName(s.name)) return true;
+  if ((s.note || "").trim()) return true;
+  if (s.marks && Object.keys(s.marks).length) return true;
+  if (effectiveSiblings(s).length) return true;
+  if (s.elementarySibling) return true;
+  if ((s.teacherMemo || "").trim()) return true;
+  return false;
+}
+function listBadge(s) {
+  if (s.status === "noform") return "用紙なし";
+  if (s.status === "entered") return "確定";
+  if (sheetHasContent(s)) return "未確定";
+  return "未転記";
+}
+function progressText() {
+  const done = state.students.filter((s) => s.status === "entered").length;
+  const none = state.students.filter((s) => s.status === "noform").length;
+  return "確定 " + done + "人 / 用紙なし " + none + "人";
+}
+function assignmentMeta(s) {
+  if (!s || !s.assigned) return null;
+  const date = state.settings.dates.find((d) => d.id === s.assigned.dateId);
+  if (!date) return { dateLabel: "（消した日）", time: s.assigned.time, dateId: s.assigned.dateId, elementary: false };
+  return { dateLabel: date.label, time: s.assigned.time, dateId: date.id, elementary: !!date.elementary };
+}
+function shortDate(label) {
+  const m = String(label || "").match(/(\d+)月(\d+)日/);
+  return m ? m[1] + "/" + m[2] : label;
+}
+function assignedText(s) {
+  const meta = assignmentMeta(s);
+  if (!meta) {
+    if (s.status === "noform") return "用紙なし";
+    if (s.status === "pending") return "未転記";
+    return "未割当";
+  }
+  return shortDate(meta.dateLabel) + " " + meta.time;
+}
+function slotExists(a) {
+  return !!(a && state.settings.dates.some((d) => d.id === a.dateId) && state.settings.times.includes(a.time));
+}
+function breakList() {
+  if (!Array.isArray(state.settings.breaks)) state.settings.breaks = [];
+  return state.settings.breaks;
+}
+function isBreak(dateId, time) {
+  return breakList().indexOf(dateId + "|" + time) >= 0;
+}
+function sittingOnBreak(s) {
+  return !!(s && s.assigned && isBreak(s.assigned.dateId, s.assigned.time));
+}
+function occupant(dateId, time) {
+  return state.students.find((s) => s.assigned && s.assigned.dateId === dateId && s.assigned.time === time) || null;
+}
+function sibLabel(sib) {
+  const bits = [];
+  if (norm(sib.grade) || norm(sib.className) || norm(sib.number)) {
+    bits.push((sib.grade || " ") + "年" + (sib.className || " ") + "組" + (sib.number || " ") + "番");
+  }
+  if (sib.name) bits.push(sib.name);
+  return bits.join(" ") || "兄弟";
+}
+function issuesFor(s) {
+  const issues = [];
+  if (!s) return issues;
+  if (s.status === "entered" && !s.assigned) issues.push({ level: "bad", text: placementProblem(s) });
+  if (s.assigned && s.marks && s.marks[s.assigned.dateId + "|" + s.assigned.time] === "x") {
+    issues.push({ level: "bad", text: "×の時間に入っています" });
+  }
+  if (sittingOnBreak(s)) issues.push({ level: "warn", text: "教師の休憩の時間に入っています" });
+  const mine = assignmentMeta(s);
+  if (mine) {
+    for (const block of blocksForStudent(s, state.settings, state.otherClasses)) {
+      if (block.dateLabel === mine.dateLabel && block.time === mine.time) {
+        issues.push({ level: "bad", text: "兄弟と同時刻です（" + block.who + " / " + block.dateLabel + " " + block.time + "）" });
+      }
+    }
+    if (s.elementarySibling && mine.elementary) {
+      issues.push({ level: "warn", text: "この日は小学校も懇談の予定です" });
+    }
+  }
+  return issues;
+}
+function placementProblem(s) {
+  const taken = new Set(
+    state.students.filter((o) => o.assigned && o.id !== s.id).map((o) => o.assigned.dateId + "|" + o.assigned.time)
+  );
+  let any = false;
+  let open = false;
+  let onlyBreak = false;
+  for (const d of state.settings.dates) {
+    for (const t of state.settings.times) {
+      const key = d.id + "|" + t;
+      if (s.marks && s.marks[key] === "x") continue;
+      if (isBreak(d.id, t)) { onlyBreak = true; continue; }
+      any = true;
+      if (!taken.has(key)) open = true;
+    }
+  }
+  if (!any && onlyBreak) return "休憩以外に置ける時間がありません";
+  if (!any) return "×ばかりで置ける時間がありません";
+  if (!open) return "都合のよい時間は、すでに埋まっています";
+  return "まだ割り当てていません";
+}
+function openSlotsFor(s) {
+  const taken = new Set(
+    state.students.filter((o) => o.assigned && o.id !== s.id).map((o) => o.assigned.dateId + "|" + o.assigned.time)
+  );
+  const out = [];
+  for (const d of state.settings.dates) {
+    for (const t of state.settings.times) {
+      const key = d.id + "|" + t;
+      if (s.marks && s.marks[key] === "x") continue;
+      if (isBreak(d.id, t)) continue;
+      if (taken.has(key)) continue;
+      out.push({ dateId: d.id, time: t, label: d.label });
+    }
+  }
+  return out;
+}
+function unplacedStudents() {
+  return sortedStudents().filter((s) => s.status === "entered" && !s.assigned);
+}
+function needsAttention(s) {
+  if (!s || s.status === "noform") return false;
+  if (s.status === "pending") return sheetHasContent(s);
+  if (!s.assigned) return true;
+  if (issuesFor(s).length) return true;
+  if (!s.reviewed && ((s.note || "").trim() || effectiveSiblings(s).length || s.elementarySibling)) return true;
+  return false;
+}
+function mentionsElementary(note) {
+  return /小学校|よつば/.test(note || "");
+}
+function siblingStatusText(sib) {
+  const imported = !sib.ignoreImport ? importedWhen(sib, state.otherClasses) : null;
+  const manual = manualWhen(sib, state.settings);
+  const when = imported || manual;
+  let text = sibLabel(sib);
+  if (!when) return text + " … 相手の時間は未記入";
+  text += " … " + when.dateLabel + " " + when.time;
+  if (imported) text += "（" + when.who + "）";
+  return text;
+}
+function statusRows(s) {
+  const items = [];
+  if (!s.assigned) items.push(["未割当", placementProblem(s)]);
+  else if (s.pinned) items.push(["固定", "この時間で固定しています。希望から割り当て直しても動きません。"]);
+  else items.push(["固定", "固定していません。希望から割り当てると、この時間から動くことがあります。"]);
+  const sibs = effectiveSiblings(s);
+  if (!sibs.length) items.push(["兄弟", "記入はありません。"]);
+  sibs.forEach((sib) => items.push(["兄弟", siblingStatusText(sib)]));
+  if (s.elementarySibling) items.push(["小学校", "小学校にも兄弟がいます。"]);
+  if ((s.note || "").trim()) items.push(["備考", s.note.trim()]);
+  if ((s.teacherMemo || "").trim()) items.push(["担任メモ", s.teacherMemo.trim()]);
+  issuesFor(s).forEach((issue) => items.push([issue.level === "bad" ? "注意" : "確認", issue.text]));
+  const kind = { "固定": "pin", "兄弟": "sib", "備考": "note", "担任メモ": "note", "小学校": "elem", "注意": "bad", "未割当": "bad", "確認": "warn" };
+  return items.map((item) => '<div class="status-row"><span class="flag-' + (kind[item[0]] || "note") + '">' + h(item[0]) + "</span><p>" + h(item[1]) + "</p></div>").join("");
+}
+function statusPanel(s, collapsed) {
+  return '<div class="status-panel' + (collapsed ? " is-collapsed" : "") + '"' +
+    (collapsed ? "" : ' data-detail-panel="' + h(s.id) + '"') + ">" + statusRows(s) + "</div>";
+}
+function detailOpen(s, where) {
+  return !!(s && ui.detailId === s.id && ui.detailWhere === where);
+}
+function detailButton(s, where) {
+  const open = detailOpen(s, where);
+  return '<button type="button" class="detail-toggle' + (open ? " is-on" : "") + '" data-action="toggle-detail" data-where="' + where + '" data-id="' + h(s.id) + '">詳細</button>';
+}
+function detailBubble() {
+  if (!ui.detailId) return "";
+  const s = state.students.find((x) => x.id === ui.detailId);
+  if (!s) return "";
+  return '<div id="detail-bubble" class="no-print" role="dialog"><p class="bubble-title"><strong>' +
+    h((s.number ? s.number + " " : "") + (s.name || "氏名未入力")) +
+    '</strong><button type="button" data-action="close-detail">閉じる</button></p>' + statusRows(s) + "</div>";
+}
+function placeBubble() {
+  const bubble = document.getElementById("detail-bubble");
+  const anchor = document.querySelector(".detail-toggle.is-on");
+  if (!bubble || !anchor) return;
+  const rect = anchor.getBoundingClientRect();
+  const margin = 12;
+  const width = Math.min(360, window.innerWidth - margin * 2);
+  bubble.style.width = width + "px";
+  let left = rect.left + rect.width / 2 - width / 2;
+  left = Math.max(margin, Math.min(left, window.innerWidth - margin - width));
+  bubble.style.left = left + "px";
+  bubble.classList.remove("is-above");
+  let top = rect.bottom + 12;
+  bubble.style.top = top + "px";
+  const height = bubble.offsetHeight;
+  if (top + height > window.innerHeight - margin && rect.top - height - 12 > margin) {
+    top = rect.top - height - 12;
+    bubble.classList.add("is-above");
+  }
+  bubble.style.top = top + "px";
+  const tail = rect.left + rect.width / 2 - left;
+  bubble.style.setProperty("--tail", Math.max(18, Math.min(width - 18, tail)) + "px");
+}
+function closeDetail() {
+  ui.detailId = null;
+  ui.detailWhere = "";
+}
+function flagsHtml(s) {
+  const bits = [];
+  if ((s.note || "").trim()) bits.push('<span class="flag-note">備考</span>');
+  if (effectiveSiblings(s).length) bits.push('<span class="flag-sib">兄弟</span>');
+  if (s.elementarySibling) bits.push('<span class="flag-elem">小学校</span>');
+  if (s.pinned) bits.push('<span class="flag-pin">固定</span>');
+  return bits.join("");
+}
+function toMin(t) {
+  const parts = String(t).split(":");
+  return Number(parts[0]) * 60 + Number(parts[1]);
+}
+function fromMin(n) {
+  const hh = Math.floor(n / 60);
+  const mm = n % 60;
+  return String(hh).padStart(2, "0") + ":" + String(mm).padStart(2, "0");
+}
+function rangeLabel(time, times) {
+  const i = times.indexOf(time);
+  if (i < 0) return time;
+  if (i < times.length - 1) return time + "～" + times[i + 1];
+  if (i > 0) return time + "～" + fromMin(toMin(time) + (toMin(time) - toMin(times[i - 1])));
+  return time + "～";
+}
+function dateHead(label) {
+  const m = String(label).match(/^(.+?)(（.+）)$/);
+  if (!m) return h(label);
+  return h(m[1]) + "<br>" + h(m[2]);
+}
+function saveQuiet() {
+  const data = {
+    version: 1,
+    settings: state.settings,
+    students: state.students,
+    otherClasses: state.otherClasses,
+  };
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    memoryOnly = false;
+  } catch (err) {
+    memoryOnly = true;
+  }
+  const el = document.getElementById("saved-ind");
+  if (el) el.textContent = memoryOnly ? "ブラウザに残せません。ファイルに保存してください" : "このブラウザに残しています";
+}
+function flash(msg) {
+  const el = document.getElementById("toast");
+  if (!el) return;
+  el.hidden = false;
+  el.textContent = msg;
+  clearTimeout(flash.timer);
+  flash.timer = setTimeout(() => { el.hidden = true; }, 5200);
+}
+function resetUndo() {
+  undoStack.length = 0;
+}
+function snapshotMarks(s) {
+  undoStack.push({ id: s.id, marks: Object.assign({}, s.marks) });
+  if (undoStack.length > 50) undoStack.shift();
+}
+
+function render() {
+  const app = document.getElementById("app");
+  try {
+    document.body.dataset.view = ui.view;
+    document.body.classList.toggle("has-action", ui.view === "entry" && state.students.length > 0);
+    document.title = ["懇談の時間を組む", classLabel()].filter(Boolean).join(" ");
+    app.innerHTML = renderApp();
+    applyAfterFocus();
+    const focusId = ui.view === "board" ? ui.holdId : ui.currentId;
+    if (focusId) scrollRowIntoList(focusId);
+    placeBubble();
+    saveQuiet();
+  } catch (err) {
+    console.error(err);
+    app.innerHTML = '<div class="sheet"><h2>画面を出せませんでした</h2><p>' + h(err.message) + '</p><p><button type="button" class="primary" data-action="export">ファイルに保存</button></p></div>';
+  }
+}
+function renderApp() {
+  const wide = ui.view === "board" || ui.view === "review" ? " wide" : "";
+  return header() + confirmBar() + '<main class="wrap' + wide + '">' + viewBody() + "</main>" + detailBubble();
+}
+function header() {
+  const tabs = [
+    ["entry", "転記"],
+    ["board", "予定表"],
+    ["review", "見直し"],
+    ["settings", "設定"],
+  ].map(([id, label]) => {
+    const on = ui.view === id ? " is-on" : "";
+    const cur = ui.view === id ? ' aria-current="page"' : "";
+    return '<button type="button" data-action="set-view" data-view="' + id + '" class="' + on.trim() + '"' + cur + ">" + label + "</button>";
+  }).join("");
+  return '<header class="top no-print"><div class="brand"><p class="kicker">保護者の希望表から</p><h1>懇談の時間を組む</h1><p id="brand-sub">' +
+    h(brandText()) + '</p></div><nav class="tabs">' + tabs +
+    '</nav><div class="top-actions"><span id="saved-ind" class="saved">このブラウザに残しています</span><button type="button" data-action="export">ファイルに保存</button><button type="button" data-action="import-replace">保存したファイルを開く</button></div></header>';
+}
+function confirmBar() {
+  if (state.settings.confirmed) return "";
+  const dates = state.settings.dates.map((d) => d.label).join("、");
+  return '<div class="confirm no-print"><p><strong>' + h(classLabel()) + " " + h(state.settings.title) +
+    "</strong>　" + h(dates) + "<br>氏名などのデータは、このブラウザの中だけに残ります。別のパソコンへ持っていくときは「ファイルに保存」を使ってください。</p><span><button type=\"button\" class=\"primary\" data-action=\"confirm-settings\">この設定で始める</button> <button type=\"button\" data-action=\"set-view\" data-view=\"settings\">設定を変える</button></span></div>";
+}
+function viewBody() {
+  if (ui.view === "board") return viewBoard();
+  if (ui.view === "review") return viewReview();
+  if (ui.view === "settings") return viewSettings();
+  return viewEntry();
+}
+function viewEntry() {
+  if (!state.students.length) {
+    return '<section class="hero"><h2>用紙を見ながら、この画面に写します</h2><p class="lead">保護者が×を付けたマスだけを押します。空欄は、来られる時間です。兄弟と下のメモは、あとから時間を動かすときに見ます。</p><ol><li>出席番号と氏名を入れる</li><li>×のマスを押す。兄弟と備考があれば、用紙の通りに写す</li><li>全員分が終わったら、予定表で時間を組む</li></ol><p><button type="button" class="primary" data-action="add-student">最初の生徒を入力する</button></p></section>';
+  }
+  if (!current()) ui.currentId = sortedStudents()[0].id;
+  return '<p class="lead">用紙のいちばん下の番号と氏名から写してください。×は都合の悪い時間、空欄は来られる時間です。〇が書いてあるときは右クリックです。</p><div class="layout">' +
+    studentList("entry") + sheetHtml(current()) + "</div>" + actionBar(current());
+}
+function studentList(mode) {
+  let rows = sortedStudents();
+  if (mode === "board" && ui.boardSort === "time") {
+    rows = rows.slice().sort((a, b) => {
+      const am = assignmentMeta(a);
+      const bm = assignmentMeta(b);
+      if (!am && !bm) return cmpNum(a.number, b.number);
+      if (!am) return 1;
+      if (!bm) return -1;
+      const di = state.settings.dates.findIndex((d) => d.id === am.dateId) - state.settings.dates.findIndex((d) => d.id === bm.dateId);
+      if (di) return di;
+      const ti = state.settings.times.indexOf(am.time) - state.settings.times.indexOf(bm.time);
+      if (ti) return ti;
+      return cmpNum(a.number, b.number);
+    });
+  }
+  const activeId = mode === "board" ? ui.holdId : ui.currentId;
+  const items = rows.map((s) => {
+    const on = s.id === activeId ? " is-on" : "";
+    const bad = issuesFor(s).some((i) => i.level === "bad") ? " is-bad" : "";
+    const hidden = ui.query && !matchQuery(s, ui.query) ? " hidden" : "";
+    const badge = mode === "board" ? assignedText(s) : listBadge(s);
+    return '<button type="button" class="person' + on + bad + '" data-action="select-student" data-id="' + h(s.id) +
+      '" data-student-row="' + h(s.id) + '" data-number="' + h(s.number) + '" data-name="' + h(s.name) + '"' + hidden +
+      '><span class="num">' + h(s.number || "—") + '</span><span class="person-main"><span class="nm">' +
+      h(s.name || "（氏名未入力）") + '</span><span class="flags">' + flagsHtml(s) + '</span></span><span class="badge">' +
+      h(badge) + "</span></button>";
+  }).join("");
+  const sort = mode === "board"
+    ? '<span><button type="button" class="textish" data-action="sort" data-sort="number">番号順</button><button type="button" class="textish" data-action="sort" data-sort="time">時間順</button></span>'
+    : "";
+  return '<aside class="side no-print"><div class="side-head"><strong>生徒</strong><span class="muted" id="progress">' +
+    h(progressText()) + "</span></div>" + sort +
+    '<input class="search" data-field="search" placeholder="番号・氏名で探す" value="' + h(ui.query) + '">' +
+    '<div class="side-list">' + (items || '<p class="muted">まだいません</p>') + '</div>' +
+    '<button type="button" class="side-add" data-action="add-student">生徒を追加</button></aside>';
+}
+function matchQuery(s, q) {
+  const query = String(q || "").trim().toLowerCase();
+  if (!query) return true;
+  return (s.number + "\n" + s.name).toLowerCase().includes(query);
+}
+function sheetHtml(s) {
+  const dates = state.settings.dates;
+  const times = state.settings.times;
+  const head = dates.map((d) => {
+    const elem = d.elementary ? '<span class="elem-tag">小学校も懇談</span>' : "";
+    return "<th>" + dateHead(d.label) + elem +
+      '<div class="day-actions no-print"><button type="button" data-action="fill-day" data-date="' + h(d.id) +
+      '">全日×</button><button type="button" data-action="clear-day" data-date="' + h(d.id) + '">消す</button></div></th>';
+  }).join("");
+  const body = times.map((t) => {
+    const cells = dates.map((d) => {
+      const slot = d.id + "|" + t;
+      const mark = s.marks[slot] || "";
+      const cls = mark === "x" ? " is-x" : mark === "o" ? " is-o" : "";
+      const text = mark === "x" ? "×" : mark === "o" ? "〇" : "";
+      const tab = ui.activeSlot === slot ? "0" : "-1";
+      return '<td><button type="button" class="cell' + cls + '" data-action="toggle-cell" data-slot="' + h(slot) +
+        '" tabindex="' + tab + '">' + text + "</button></td>";
+    }).join("");
+    return "<tr><th>" + h(t) + "～</th>" + cells + "</tr>";
+  }).join("");
+  const sibs = s.siblings.map((sib, i) => sibLine(sib, i, s.siblings.length)).join("");
+  return '<section class="sheet"><div class="name-row"><label class="field num-field">出席番号<input data-field="number" inputmode="numeric" autocomplete="off" value="' +
+    h(s.number) + '"></label><label class="field grow">生徒氏名<input data-field="name" autocomplete="off" value="' +
+    h(s.name) + '" placeholder="用紙に書かれた氏名"></label></div><p id="number-warn" class="warn" hidden></p>' +
+    '<h2 class="sec-title">1. 都合の悪い時間</h2><p class="keybar">クリックで×、もう一度で消す。右クリックで〇。X、O、Delete、矢印。Ctrl+Enter で次の生徒です。</p>' +
+    '<p class="keybar">いま選んでいるマス：<strong id="cell-label">まだ選んでいません</strong> <button type="button" class="textish" data-action="enter-grid">表の最初のマスへ</button></p>' +
+    '<div class="grid-wrap"><table class="paper"><thead><tr><th>時間</th>' + head + "</tr></thead><tbody>" + body + "</tbody></table></div>" +
+    '<h2 class="sec-title">2. 兄弟関係</h2><p class="muted">この中学校に在籍している兄弟姉妹がいれば、用紙の通りに入れてください。空欄で構いません。他のクラスとの時間は、見直しで合わせます。</p>' +
+    sibs + '<p><button type="button" class="textish" data-action="add-sibling">兄弟の欄を追加</button></p>' +
+    '<h2 class="sec-title">3. 備考</h2><label class="field">用紙いちばん下の枠<textarea class="note-box" data-field="note" placeholder="用紙に書かれている文を、そのまま書き写してください">' +
+    h(s.note) + "</textarea></label></section>";
+}
+function sibLine(sib, index, total) {
+  const remove = index >= 2
+    ? ' <button type="button" class="textish" data-action="remove-sibling" data-index="' + index + '">この欄を消す</button>'
+    : "";
+  return '<div class="sib-line">（<input class="w-num" data-sib="' + index + '" data-part="grade" inputmode="numeric" value="' + h(sib.grade) +
+    '">）年（<input class="w-num" data-sib="' + index + '" data-part="className" value="' + h(sib.className) +
+    '">）組（<input class="w-num" data-sib="' + index + '" data-part="number" inputmode="numeric" value="' + h(sib.number) +
+    '">）番　生徒氏名（<input class="w-name" data-sib="' + index + '" data-part="name" value="' + h(sib.name) + '">）' + remove + "</div>";
+}
+function actionBar(s) {
+  return '<div class="actionbar no-print"><div><strong id="identity-line" class="mincho">' + h(identityText(s)) +
+    '</strong><span id="mark-count">' + h(markCountText(s)) + '</span></div><div class="action-buttons">' +
+    '<button type="button" data-action="undo">一つ戻す</button>' +
+    '<button type="button" data-action="noform">用紙がまだない</button>' +
+    '<button type="button" data-action="delete-student">この生徒を削除</button>' +
+    '<button type="button" class="primary" data-action="save-next">保存して次の生徒へ</button></div></div>';
+}
+function identityText(s) {
+  const klass = classLabel();
+  return (klass ? klass + "　" : "") + (s.number || "　") + "番　生徒氏名　" + (s.name || "");
+}
+function markCountText(s) {
+  const vals = Object.values(s.marks || {});
+  const x = vals.filter((v) => v === "x").length;
+  const o = vals.filter((v) => v === "o").length;
+  return "× " + x + "個" + (o ? "　〇 " + o + "個" : "");
+}
+function viewBoard() {
+  const dates = state.settings.dates;
+  const times = state.settings.times;
+  const slots = dates.length * times.length;
+  const entered = state.students.filter((s) => s.status === "entered");
+  const placed = entered.filter((s) => s.assigned).length;
+  const held = state.students.find((s) => s.id === ui.holdId) || null;
+  const head = dates.map((d) => "<th>" + dateHead(d.label) + (d.elementary ? '<span class="elem-tag">小学校も懇談</span>' : "") + "</th>").join("");
+  const body = times.map((t) => {
+    const cells = dates.map((d) => slotButton(d, t, held)).join("");
+    const allBreak = dates.length > 0 && dates.every((d) => isBreak(d.id, t));
+    const timeCell = ui.breakMode
+      ? '<th class="' + (allBreak ? "is-break" : "") + '"><button type="button" class="time-break' + (allBreak ? " is-on" : "") + '" data-action="toggle-break-row" data-time="' + h(t) + '">' + h(rangeLabel(t, times)) + "</button></th>"
+      : "<th>" + h(rangeLabel(t, times)) + "</th>";
+    return "<tr>" + timeCell + cells + "</tr>";
+  }).join("");
+  const breakCount = breakList().length;
+  const onBreak = state.students.filter(sittingOnBreak).length;
+  const lead = ui.breakMode
+    ? "休憩にしたいマスを押します。左の時間を押すと、その時間をすべての日で休憩にします。終わったら「休憩を空けて組み直す」を押してください。その時間に入っている人だけが、別の空きへ動きます。"
+    : "×のない時間に、1人ずつ置きます。予定が続いて休憩が取れないときは「休憩を指定」でマスを選び、組み直してください。備考の細かい希望は、見直しで読んでください。";
+  const breakBtn = ui.breakMode ? " is-on" : "";
+  const clearBreaks = breakCount ? '<button type="button" data-action="clear-breaks">休憩を消す</button>' : "";
+  return printHeading() + '<p class="lead">' + lead + "</p>" +
+    '<div class="stats"><strong>枠 ' + slots + "</strong><span>確定 " + entered.length + "人</span><span>割当済 " + placed + "人</span><span>未割当 " + (entered.length - placed) + "人</span><span>休憩 " + breakCount + "枠</span>" +
+    '<button type="button" class="primary" data-action="auto-assign">希望から割り当てる</button>' +
+    '<button type="button" class="' + breakBtn.trim() + '" data-action="toggle-break-mode">休憩を指定</button>' +
+    '<button type="button" data-action="rebuild-breaks">休憩を空けて組み直す</button>' +
+    clearBreaks +
+    '<button type="button" data-action="clear-all-pins">固定をすべて外す</button>' +
+    '<button type="button" data-action="print-schedule">一覧表を印刷</button>' +
+    '<button type="button" data-action="export-schedule">一覧表をExcelで保存</button></div>' +
+    (onBreak ? '<div class="warnbox"><strong>休憩に指定した時間に、まだ' + onBreak + '人入っています。</strong><p>「休憩を空けて組み直す」を押すと、その人だけを空いている時間へ動かします。ほかの人の時間はこのままです。</p></div>' : "") +
+    boardWarnings() +
+    '<div class="board">' + studentList("board") +
+    '<div><div class="grid-wrap"><table class="paper"><thead><tr><th>時間</th>' + head + "</tr></thead><tbody>" + body + "</tbody></table></div>" +
+    sheetFoot() +
+    unplacedBar(held) +
+    holdPanel(held) + "</div></div>" + '<div class="day-sheet">' + daySheet() + "</div>";
+}
+function scheduleCellText(date, time) {
+  const who = occupant(date.id, time);
+  const onBreak = isBreak(date.id, time);
+  if (!who) return onBreak ? "休憩" : "";
+  const marks = [];
+  if (who.pinned) marks.push("固");
+  if (effectiveSiblings(who).length) marks.push("兄");
+  if ((who.note || "").trim()) marks.push("備");
+  if (who.elementarySibling) marks.push("小");
+  if (onBreak) marks.push("休");
+  const name = (who.number ? who.number + " " : "") + (who.name || "氏名未入力");
+  return marks.length ? name + " " + marks.join("") : name;
+}
+function sheetFoot() {
+  const left = unplacedStudents();
+  if (!left.length) return "";
+  const names = left.map((s) => (s.number ? s.number + " " : "") + (s.name || "氏名未入力")).join("、");
+  return '<p class="sheet-foot">どこにも入っていない人: ' + h(names) + "</p>";
+}
+function slotButton(date, time, held) {
+  const who = occupant(date.id, time);
+  const brk = isBreak(date.id, time);
+  const classes = ["slot"];
+  if (brk) classes.push("is-break");
+  if (who && issuesFor(who).some((i) => i.level === "bad")) classes.push("conflict");
+  if (held && !ui.breakMode) {
+    const mark = held.marks[date.id + "|" + time];
+    if (who && who.id === held.id) classes.push("mine");
+    else if (mark === "x") classes.push("blocked");
+    else if (brk) classes.push("is-break");
+    else if (!who) classes.push("ok");
+    else classes.push("swap");
+  }
+  const name = who ? h(who.number) + " " + h(who.name || "氏名未入力") : (brk ? "休憩" : "");
+  return '<td><button type="button" class="' + classes.join(" ") + '" data-action="place-slot" data-date="' + h(date.id) +
+    '" data-time="' + h(time) + '"><span class="who">' + name + "</span>" + slotMarks(who, brk) + "</button></td>";
+}
+function slotMarks(who, onBreak) {
+  if (!who) return "";
+  const on = detailOpen(who, "grid") ? " is-on" : "";
+  const bits = [];
+  function mark(kind, label) {
+    bits.push('<span class="detail-toggle flag-' + kind + on + '" data-action="toggle-detail" data-where="grid" data-id="' + h(who.id) + '">' + label + "</span>");
+  }
+  if (who.pinned) mark("pin", "固");
+  if (effectiveSiblings(who).length) mark("sib", "兄");
+  if ((who.note || "").trim()) mark("note", "備");
+  if (who.elementarySibling) mark("elem", "小");
+  if (onBreak) mark("bad", "休");
+  return bits.join("");
+}
+function unplacedBar(held) {
+  const left = unplacedStudents();
+  if (!left.length) return "";
+  const buttons = left.map((s) => {
+    const on = held && held.id === s.id ? " is-on" : "";
+    const n = openSlotsFor(s).length;
+    return '<button type="button" class="unplaced-name' + on + '" data-action="select-student" data-id="' + h(s.id) + '">' +
+      h((s.number ? s.number + " " : "") + (s.name || "氏名未入力")) +
+      "<span>" + (n ? "空き " + n + "枠" : "空きなし") + "</span></button>";
+  }).join("");
+  const detail = held && !held.assigned && left.some((s) => s.id === held.id) ? openSlotDetail(held) : "";
+  return '<div class="unplaced no-print"><strong>どこにも入っていない人</strong>' +
+    "<p>名前を押すと、置ける空きが緑になります。緑のマスを押すとその時間に入ります。同じ名前をもう一度押すと、色が消えます。</p>" +
+    '<div class="unplaced-list">' + buttons + "</div>" + detail + "</div>";
+}
+function openSlotDetail(s) {
+  const slots = openSlotsFor(s);
+  if (!slots.length) {
+    return '<p class="warn">都合のよい空きはありません。斜線は×、赤いマスはほかの人が入っています。休憩のマスには入れません。</p>';
+  }
+  const buttons = slots.map((sl) =>
+    '<button type="button" data-action="move-to" data-id="' + h(s.id) + '" data-date="' + h(sl.dateId) + '" data-time="' + h(sl.time) + '">' +
+    h(shortDate(sl.label) + " " + sl.time) + "</button>"
+  ).join("");
+  return '<div class="moves"><span>置ける空き</span>' + buttons + "</div>";
+}
+function boardWarnings() {
+  const bad = state.students.filter((s) => issuesFor(s).some((i) => i.level === "bad"));
+  const unfinished = state.students.filter((s) => s.status === "pending" && sheetHasContent(s));
+  if (!bad.length && !unfinished.length) return "";
+  const items = bad.slice(0, 8).map((s) => "<li>" + h(s.number) + " " + h(s.name || "氏名未入力") + "： " + h(issuesFor(s)[0].text) + "</li>").join("");
+  let extra = "";
+  if (unfinished.length) extra = "<p>書き写したのに、まだ確定していない人が " + unfinished.length + "人います。割り当てボタンを押すと、含めるか聞きます。</p>";
+  return '<div class="warnbox"><strong>このままでは保護者が動けない人がいます。</strong><ul>' + items + '</ul>' + extra +
+    '<button type="button" class="textish" data-action="set-view" data-view="review">見直しを開く</button></div>';
+}
+function holdPanel(s) {
+  if (!s) return '<div class="hold no-print"><p>表の名前、または左の名簿を押すと、置ける時間が緑になります。同じ名前をもう一度押すと、色が消えます。</p></div>';
+  const meta = assignmentMeta(s);
+  const when = meta ? meta.dateLabel + " " + meta.time : "まだ入っていません";
+  const sibs = effectiveSiblings(s).map((sib) => {
+    const blocks = !sib.ignoreImport ? importedWhen(sib, state.otherClasses) : null;
+    const manual = manualWhen(sib, state.settings);
+    const w = blocks || manual;
+    return sibLabel(sib) + (w ? " → " + w.dateLabel + " " + w.time : " → 相手の時間は未記入");
+  }).join("\n");
+  const notes = [];
+  if ((s.note || "").trim()) notes.push(s.note.trim());
+  if ((s.teacherMemo || "").trim()) notes.push("担任メモ: " + s.teacherMemo.trim());
+  const issue = issuesFor(s).map((i) => i.text).join("\n");
+  return '<div class="hold no-print"><p><strong>' + h(s.number) + " " + h(s.name || "氏名未入力") + "</strong>　" + h(when) +
+    (s.pinned ? "　固定中" : "") + "　同じ名前をもう一度押すと、選択が外れます。</p>" +
+    (issue ? '<p class="warn">' + h(issue) + "</p>" : "") +
+    (sibs ? "<p>" + h(sibs) + "</p>" : "") +
+    (notes.length ? "<p>" + h(notes.join("\n")) + "</p>" : "<p class=\"muted\">備考はありません。</p>") +
+    elementaryHint(s) +
+    '<p><button type="button" data-action="clear-hold">選択を外す</button> ' +
+    '<button type="button" data-action="unassign" data-id="' + h(s.id) + '">割り当てを外す</button> ' +
+    (s.pinned ? '<button type="button" data-action="unpin" data-id="' + h(s.id) + '">固定を外す</button> ' : "") +
+    '<button type="button" data-action="edit-student" data-id="' + h(s.id) + '">転記を直す</button></p></div>';
+}
+function elementaryHint(s) {
+  if (!s || s.elementarySibling || !mentionsElementary(s.note)) return "";
+  return '<p>備考に小学校とあります。<button type="button" class="textish" data-action="flag-elem" data-id="' + h(s.id) +
+    '">小学校の懇談の日を避けて調整する</button></p>';
+}
+function daySheet() {
+  const chunks = state.settings.dates.map((d) => {
+    const rows = [];
+    state.settings.times.forEach((t) => {
+      const student = occupant(d.id, t);
+      if (isBreak(d.id, t) && !student) rows.push({ time: t, break: true });
+      else if (student) rows.push({ time: t, student: student });
+    });
+    const body = rows.length
+      ? rows.map((row) => row.break ? breakRow(row.time) : meetRow(row.student, d, row.time)).join("")
+      : '<p class="muted">この日はまだ誰も入っていません。</p>';
+    const breakOnly = state.settings.times.filter((t) => isBreak(d.id, t) && !occupant(d.id, t)).length;
+    const filled = state.settings.times.filter((t) => occupant(d.id, t)).length;
+    const empty = state.settings.times.length - filled - breakOnly;
+    return '<section class="day"><h3>' + h(d.label) + (d.elementary ? "（小学校も懇談）" : "") + "</h3>" + body +
+      '<p class="muted">休憩 ' + breakOnly + "枠　空き " + empty + "枠</p></section>";
+  }).join("");
+  const left = state.students.filter((s) => s.status === "entered" && !s.assigned);
+  const leftHtml = left.length
+    ? '<section class="day"><h3>まだ入っていない生徒</h3>' + left.map((s) =>
+      '<div class="meet"><div class="when">未割当</div><div><strong>' + h(s.number) + " " + h(s.name || "氏名未入力") +
+      "</strong> " + detailButton(s, "sheet") + statusPanel(s, true) + "</div></div>"
+    ).join("") + "</section>"
+    : "";
+  return '<h2>当日のめくり</h2><p class="lead">懇談のときに、この順でめくると備考と兄弟を見逃しません。</p>' + chunks + leftHtml;
+}
+function breakRow(time) {
+  return '<div class="meet is-break"><div class="when">' + h(rangeLabel(time, state.settings.times)) + '</div><div><strong>休憩</strong></div></div>';
+}
+function meetRow(s, date, time) {
+  return '<div class="meet"><div class="when">' + h(rangeLabel(time, state.settings.times)) + "</div><div><strong>" +
+    h(s.number) + " " + h(s.name || "氏名未入力") + "</strong> " + detailButton(s, "sheet") +
+    statusPanel(s, true) + "</div></div>";
+}
+function viewReview() {
+  const filters = [
+    ["attention", "要確認"],
+    ["note", "備考"],
+    ["sibling", "兄弟"],
+    ["unassigned", "未割当"],
+    ["all", "全員"],
+  ];
+  const chips = filters.map(([id, label]) => {
+    const on = ui.reviewFilter === id ? " is-on" : "";
+    return '<button type="button" data-action="filter" data-filter="' + id + '" class="' + on.trim() + '">' + label + "</button>";
+  }).join("");
+  const list = sortedStudents().filter((s) => matchFilter(s, ui.reviewFilter));
+  const cards = list.length ? list.map(reviewCard).join("") : '<div class="panel" style="padding:16px"><p>この条件の生徒はいません。</p></div>';
+  const others = state.otherClasses.length
+    ? state.otherClasses.map((c) => '<span class="pill">' + h(c.grade) + "年" + h(c.className) + "組 " + c.students.length +
+      '人 <button type="button" class="textish" data-action="remove-other" data-id="' + h(c.id) + '">外す</button></span>').join(" ")
+    : '<span class="muted">他のクラスのファイルは、まだ読み込んでいません。</span>';
+  return printHeading() + '<p class="lead">備考に書かれた細かい希望は、自動では読めません。兄弟の時間は、他のクラスのファイルを開くか、分かった時間を入れると重なりが分かります。</p>' +
+    '<div class="filters no-print">' + chips + '<button type="button" data-action="import-other">他のクラスのファイルを開く</button><button type="button" data-action="print">印刷</button></div>' +
+    "<p>" + others + "</p>" + cards;
+}
+function matchFilter(s, filter) {
+  if (filter === "all") return s.status !== "noform";
+  if (filter === "note") return !!(s.note || "").trim();
+  if (filter === "sibling") return effectiveSiblings(s).length > 0 || s.elementarySibling;
+  if (filter === "unassigned") return s.status === "entered" && !s.assigned;
+  return needsAttention(s);
+}
+function reviewCard(s) {
+  const meta = assignmentMeta(s);
+  const when = meta ? meta.dateLabel + " " + rangeLabel(meta.time, state.settings.times) : "未割当";
+  const bad = issuesFor(s).some((i) => i.level === "bad") ? " is-bad" : "";
+  const issues = issuesFor(s).map((i) => "<li>" + h(i.text) + "</li>").join("");
+  const suggestions = siblingSuggestions(s).map((sug) =>
+    '<button type="button" data-action="move-to" data-id="' + h(s.id) + '" data-date="' + h(sug.dateId) + '" data-time="' + h(sug.time) + '">' + h(sug.text) + "</button>"
+  ).join("");
+  return '<article class="card' + bad + '"><div class="card-head"><h3>' + h(s.number) + " " + h(s.name || "氏名未入力") +
+    "</h3><div>" + h(when) + " " + detailButton(s, "review") + "</div></div>" +
+    (issues ? "<ul>" + issues + "</ul>" : "") +
+    ((s.note || "").trim() ? '<div class="parent-note">' + h(s.note) + "</div>" : '<p class="muted">備考はありません。</p>') +
+    elementaryHint(s) +
+    "<div>" + s.siblings.map((sib, i) => siblingEditor(s, sib, i)).join("") + "</div>" +
+    (suggestions ? '<div class="moves">' + suggestions + "</div>" : "") +
+    assignControls(s) +
+    '<label class="field">担任の調整メモ<textarea data-field="teacherMemo" data-id="' + h(s.id) + '">' + h(s.teacherMemo) + "</textarea></label>" +
+    '<p class="check"><label class="check"><input type="checkbox" data-field="reviewed" data-id="' + h(s.id) + '"' + (s.reviewed ? " checked" : "") + "> この人の備考と兄弟は見た</label> " +
+    '<label class="check"><input type="checkbox" data-field="elementarySibling" data-id="' + h(s.id) + '"' + (s.elementarySibling ? " checked" : "") + "> 小学校にも兄弟がいる</label></p>" +
+    '<p><button type="button" class="textish" data-action="edit-student" data-id="' + h(s.id) + '">転記を直す</button></p></article>';
+}
+function siblingEditor(s, sib, index) {
+  if (index >= 2 && !effectiveSiblings({ siblings: [sib] }).length && !sib.whenDateId && !sib.whenTime) {
+    // keep extra rows that exist
+  }
+  const shown = index < 2 || effectiveSiblings({ siblings: [sib] }).length || sib.whenDateId || sib.ignoreImport;
+  if (!shown) return "";
+  const imp = !sib.ignoreImport ? importedWhen(sib, state.otherClasses) : null;
+  let whenHtml = "";
+  if (!effectiveSiblings({ siblings: [sib] }).length && index >= 2) return "";
+  if (!norm(sib.grade) && !norm(sib.className) && !norm(sib.number) && !normName(sib.name)) {
+    return "";
+  }
+  if (imp) {
+    whenHtml = "<p>読み込んだ予定: <strong>" + h(imp.dateLabel) + " " + h(imp.time) + "</strong>（" + h(imp.who) + "） " +
+      '<button type="button" class="textish" data-action="ignore-import" data-id="' + h(s.id) + '" data-index="' + index + '">この時間を使わない</button></p>';
+  } else {
+    whenHtml = '<p class="sib-line">相手の時間 <select data-field="whenDateId" data-id="' + h(s.id) + '" data-index="' + index + '">' +
+      dateOptions(sib.whenDateId) + '</select> <select data-field="whenTime" data-id="' + h(s.id) + '" data-index="' + index + '">' +
+      timeOptions(sib.whenTime) + "</select>" +
+      (sib.ignoreImport ? ' <button type="button" class="textish" data-action="use-import" data-id="' + h(s.id) + '" data-index="' + index + '">ファイルの時間に戻す</button>' : "") +
+      "</p>";
+  }
+  return "<p><strong>" + h(sibLabel(sib)) + "</strong></p>" + whenHtml;
+}
+function dateOptions(selected) {
+  return '<option value="">日を選ぶ</option>' + state.settings.dates.map((d) =>
+    '<option value="' + h(d.id) + '"' + (d.id === selected ? " selected" : "") + ">" + h(d.label) + "</option>"
+  ).join("");
+}
+function timeOptions(selected) {
+  return '<option value="">時間を選ぶ</option>' + state.settings.times.map((t) =>
+    '<option value="' + h(t) + '"' + (t === selected ? " selected" : "") + ">" + h(t) + "</option>"
+  ).join("");
+}
+function siblingSuggestions(s) {
+  const out = [];
+  const seen = new Set();
+  for (const block of blocksForStudent(s, state.settings, state.otherClasses)) {
+    const date = state.settings.dates.find((d) => d.label === block.dateLabel);
+    if (!date) continue;
+    const ti = state.settings.times.indexOf(block.time);
+    const candidates = [];
+    if (ti > 0) candidates.push({ time: state.settings.times[ti - 1], word: "直前" });
+    if (ti >= 0 && ti < state.settings.times.length - 1) candidates.push({ time: state.settings.times[ti + 1], word: "直後" });
+    for (const cand of candidates) {
+      const key = date.id + "|" + cand.time;
+      if (seen.has(key)) continue;
+      if (s.marks && s.marks[key] === "x") continue;
+      if (isBreak(date.id, cand.time)) continue;
+      const who = occupant(date.id, cand.time);
+      if (who && who.id !== s.id) continue;
+      if (s.assigned && s.assigned.dateId === date.id && s.assigned.time === cand.time) continue;
+      seen.add(key);
+      out.push({ dateId: date.id, time: cand.time, text: date.label + " " + cand.time + "（兄弟の" + cand.word + "）へ移す" });
+    }
+  }
+  return out;
+}
+function assignControls(s) {
+  const dateId = s.assigned ? s.assigned.dateId : "";
+  const time = s.assigned ? s.assigned.time : "";
+  return '<div class="moves no-print"><select data-assign-date="' + h(s.id) + '">' + dateOptions(dateId) +
+    '</select><select data-assign-time="' + h(s.id) + '">' + timeOptions(time) +
+    '</select><button type="button" data-action="apply-assign" data-id="' + h(s.id) + '">この時間にする</button>' +
+    '<button type="button" data-action="unassign" data-id="' + h(s.id) + '">外す</button></div>';
+}
+function viewSettings() {
+  const dates = state.settings.dates.map((d, i) => {
+    return '<div class="date-edit"><input type="text" data-field="date-label" data-date-id="' + h(d.id) + '" value="' + h(d.label) + '">' +
+      '<label class="check"><input type="checkbox" data-field="date-elementary" data-date-id="' + h(d.id) + '"' + (d.elementary ? " checked" : "") + "> 小学校も懇談</label>" +
+      '<button type="button" data-action="move-date" data-date="' + h(d.id) + '" data-dir="-1">上へ</button>' +
+      '<button type="button" data-action="move-date" data-date="' + h(d.id) + '" data-dir="1">下へ</button>' +
+      '<button type="button" data-action="remove-date" data-date="' + h(d.id) + '">この日を削除</button></div>';
+  }).join("");
+  const timesValue = ui.timesText != null ? ui.timesText : state.settings.times.join("\n");
+  return '<div class="settings-grid"><section class="panel sheet"><h2>クラス</h2><p class="lead">日付と時間は、配った希望表に合わせてあります。違う学期や学級は、ここを変えてから転記してください。</p>' +
+    '<label class="field">学校名<input data-field="schoolName" placeholder="学校名" value="' + h(state.settings.schoolName) + '"></label>' +
+    '<div class="name-row"><label class="field">学年<input data-field="grade" placeholder="1" value="' + h(state.settings.grade) + '"></label>' +
+    '<label class="field">組<input data-field="className" placeholder="1" value="' + h(state.settings.className) + '"></label>' +
+    '<label class="field grow">懇談の名前<input data-field="title" value="' + h(state.settings.title) + '"></label></div></section>' +
+    '<section class="panel sheet"><h2>日付</h2><p class="muted">用紙には、よつば小学校の懇談は12月7日・8日・10日・11日とあります。中学校と重なる10日と11日に、最初から印を付けてあります。</p>' +
+    dates + '<p><button type="button" data-action="add-date">日を追加</button></p>' +
+    '<h2>時間</h2><p class="muted">1行に1つ。14:00 のように書きます。反映すると、消した時間の×と割り当ては消えます。</p>' +
+    '<textarea class="note-box" data-field="timesText">' + h(timesValue) + "</textarea>" +
+    '<p><button type="button" data-action="apply-times">時間の並びを反映</button></p>' +
+    "<fieldset><legend>自動で置くときの進め方</legend>" +
+    '<label class="check"><input type="radio" name="fillOrder" data-field="fillOrder" value="early"' + (state.settings.fillOrder !== "balance" ? " checked" : "") + "> 早い日から埋める</label><br>" +
+    '<label class="check"><input type="radio" name="fillOrder" data-field="fillOrder" value="balance"' + (state.settings.fillOrder === "balance" ? " checked" : "") + "> 日ごとに人数をそろえる</label>" +
+    "<p class=\"muted\">どちらも、×の時間には置きません。予定表で指定した休憩にも置きません。兄弟の同時刻は避け、〇があればそこを優先します。小学校の兄弟がいる人は、印を付けた日を後回しにします。備考の文章は読みません。</p></fieldset></section>" +
+    '<section class="panel sheet"><h2>名簿</h2><p class="muted">1行に「番号 氏名」と貼り付けると、未転記の生徒ができます。同じ番号がすでにいるときは、氏名が空のときだけ氏名を入れます。空欄のまま確定すると、すべての時間に来られる扱いになります。用紙を見てから確定してください。</p>' +
+    '<textarea class="note-box" data-field="rosterText" placeholder="1 青木&#10;2 伊藤">' + h(ui.rosterText) + "</textarea>" +
+    '<p><button type="button" data-action="apply-roster">名簿を登録</button></p></section>' +
+    '<section class="panel sheet"><h2>ファイル</h2><p>入力した内容は、このブラウザの中に自動で残します。パソコンを変えたり、ブラウザのデータを消したりする前に、ファイルへ保存してください。他のクラスと兄弟の時間を突き合わせるには、そのクラスでもこの同じファイルを使い、向こうの「ファイルに保存」をここへ読み込みます。</p>' +
+    '<p><button type="button" class="primary" data-action="export">ファイルに保存</button> <button type="button" data-action="import-replace">このクラスのファイルを開く</button> <button type="button" data-action="import-other">他のクラスを突き合わせる</button> <button type="button" data-action="export-csv">一覧をExcel向けに保存</button></p>' +
+    otherClassList() +
+    '<p><button type="button" data-action="add-sample">練習用の例を入れる</button> <button type="button" data-action="delete-sample">練習用を削除</button></p>' +
+    '<p><button type="button" data-action="delete-all">このクラスの入力をすべて消す</button></p></section></div>';
+}
+function otherClassList() {
+  if (!state.otherClasses.length) return "<p class=\"muted\">突き合わせ中のクラスはありません。</p>";
+  return "<ul>" + state.otherClasses.map((c) => "<li>" + h(c.grade) + "年" + h(c.className) + "組 " + h(c.title || "") + "（" + c.students.length + '人） <button type="button" class="textish" data-action="remove-other" data-id="' + h(c.id) + '">外す</button></li>').join("") + "</ul>";
+}
+function printHeading() {
+  return '<div class="print-only"><h1>' + h(brandText()) + "</h1></div>";
+}
+
+function revealOpenSlot() {
+  const s = state.students.find((x) => x.id === ui.holdId);
+  if (!s || s.assigned) return;
+  const el = document.querySelector(".slot.ok") || document.querySelector(".slot.blocked") || document.querySelector(".slot.swap");
+  if (el && el.scrollIntoView) el.scrollIntoView({ block: "center", inline: "nearest" });
+}
+function applyAfterFocus() {
+  const spec = ui.afterFocus;
+  ui.afterFocus = null;
+  if (!spec) return;
+  if (spec.field) {
+    const el = document.querySelector('[data-field="' + spec.field + '"]');
+    if (el) {
+      el.focus();
+      if (spec.field === "number" && el.select) el.select();
+    }
+  } else if (spec.slot) {
+    focusSlot(spec.slot);
+  } else if (spec.selector) {
+    const el = document.querySelector(spec.selector);
+    if (el) el.focus();
+  }
+}
+function scrollRowIntoList(id) {
+  const row = document.querySelector('[data-student-row="' + CSS.escape(id) + '"]');
+  const list = document.querySelector(".side-list");
+  if (!row || !list) return;
+  const listRect = list.getBoundingClientRect();
+  const rowRect = row.getBoundingClientRect();
+  if (rowRect.top < listRect.top) list.scrollTop -= listRect.top - rowRect.top;
+  else if (rowRect.bottom > listRect.bottom) list.scrollTop += rowRect.bottom - listRect.bottom;
+}
+function focusSlot(slot) {
+  ui.activeSlot = slot;
+  document.querySelectorAll(".cell").forEach((el) => {
+    const on = el.dataset.slot === slot;
+    el.classList.toggle("is-active", on);
+    el.tabIndex = on ? 0 : -1;
+  });
+  const el = document.querySelector('.cell[data-slot="' + CSS.escape(slot) + '"]');
+  if (el) {
+    el.focus();
+    el.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }
+  const { dateId, time } = parseSlot(slot);
+  const date = state.settings.dates.find((d) => d.id === dateId);
+  const label = document.getElementById("cell-label");
+  if (label) label.textContent = date ? date.label + " " + time + "～" : "";
+}
+function parseSlot(slot) {
+  const i = String(slot).indexOf("|");
+  return { dateId: String(slot).slice(0, i), time: String(slot).slice(i + 1) };
+}
+function moveActive(dRow, dCol) {
+  const dates = state.settings.dates;
+  const times = state.settings.times;
+  if (!dates.length || !times.length) return;
+  if (!ui.activeSlot) {
+    focusSlot(dates[0].id + "|" + times[0]);
+    return;
+  }
+  const parsed = parseSlot(ui.activeSlot);
+  let c = dates.findIndex((d) => d.id === parsed.dateId);
+  let r = times.indexOf(parsed.time);
+  if (c < 0) c = 0;
+  if (r < 0) r = 0;
+  r += dRow;
+  c += dCol;
+  if (r >= times.length) { r = 0; c += 1; }
+  if (r < 0) { r = times.length - 1; c -= 1; }
+  if (c >= dates.length) c = 0;
+  if (c < 0) c = dates.length - 1;
+  focusSlot(dates[c].id + "|" + times[r]);
+}
+function setMark(s, slot, mark) {
+  const prev = s.marks[slot] || "";
+  if (prev === mark) return;
+  snapshotMarks(s);
+  if (mark) s.marks[slot] = mark;
+  else delete s.marks[slot];
+  saveQuiet();
+  paintCell(slot, mark);
+  updateMarkCount(s);
+  updateListMeta(s);
+}
+function paintCell(slot, mark) {
+  const el = document.querySelector('.cell[data-slot="' + CSS.escape(slot) + '"]');
+  if (!el) return;
+  el.classList.toggle("is-x", mark === "x");
+  el.classList.toggle("is-o", mark === "o");
+  el.textContent = mark === "x" ? "×" : mark === "o" ? "〇" : "";
+}
+function repaintGrid(s) {
+  document.querySelectorAll(".cell").forEach((el) => {
+    const mark = s.marks[el.dataset.slot] || "";
+    el.classList.toggle("is-x", mark === "x");
+    el.classList.toggle("is-o", mark === "o");
+    el.textContent = mark === "x" ? "×" : mark === "o" ? "〇" : "";
+  });
+  updateMarkCount(s);
+  updateListMeta(s);
+}
+function updateMarkCount(s) {
+  const el = document.getElementById("mark-count");
+  if (el) el.textContent = markCountText(s);
+}
+function updateIdentity() {
+  const s = current();
+  const el = document.getElementById("identity-line");
+  if (s && el) el.textContent = identityText(s);
+}
+function updateListMeta(s) {
+  const row = document.querySelector('[data-student-row="' + CSS.escape(s.id) + '"]');
+  if (!row) return;
+  row.dataset.number = s.number;
+  row.dataset.name = s.name;
+  const num = row.querySelector(".num");
+  const nm = row.querySelector(".nm");
+  const badge = row.querySelector(".badge");
+  const flags = row.querySelector(".flags");
+  if (num) num.textContent = s.number || "—";
+  if (nm) nm.textContent = s.name || "（氏名未入力）";
+  if (badge && ui.view === "entry") badge.textContent = listBadge(s);
+  if (flags) flags.innerHTML = flagsHtml(s);
+}
+function syncBrand() {
+  const el = document.getElementById("brand-sub");
+  if (el) el.textContent = brandText();
+  document.title = "懇談の時間を組む " + classLabel();
+}
+function showNumberWarn(msg) {
+  const el = document.getElementById("number-warn");
+  if (!el) return;
+  el.hidden = !msg;
+  el.textContent = msg || "";
+}
+function onNumberInput(input) {
+  const s = current();
+  if (!s) return;
+  const value = input.value.trim();
+  const other = state.students.find((o) => o.id !== s.id && value !== "" && norm(o.number) === norm(value));
+  if (other) {
+    input.dataset.pendingId = other.id;
+    showNumberWarn("この番号は " + (other.name || "氏名未入力") + " さんです。Enterでその生徒を開きます");
+    return;
+  }
+  delete input.dataset.pendingId;
+  showNumberWarn("");
+  s.number = value;
+  saveQuiet();
+  updateIdentity();
+  updateListMeta(s);
+}
+
+function addStudent() {
+  const empty = sortedStudents().find((s) => s.status === "pending" && !sheetHasContent(s));
+  if (empty) {
+    ui.currentId = empty.id;
+    ui.view = "entry";
+    ui.afterFocus = { field: "name" };
+    render();
+    return;
+  }
+  const s = blankStudent(String(nextNumber()));
+  state.students.push(s);
+  ui.currentId = s.id;
+  ui.view = "entry";
+  ui.afterFocus = { field: "name" };
+  resetUndo();
+  render();
+}
+function selectStudent(id) {
+  if (ui.view === "board") {
+    const turningOn = ui.holdId !== id;
+    ui.holdId = turningOn ? id : null;
+    render();
+    if (turningOn) revealOpenSlot();
+    return;
+  }
+  ui.currentId = id;
+  ui.activeSlot = null;
+  resetUndo();
+  if (ui.view !== "entry") ui.view = "entry";
+  render();
+}
+function saveAndNext() {
+  const s = current();
+  if (!s) return;
+  if (s.status !== "noform") {
+    if (!sheetHasContent(s)) {
+      flash("氏名か、×か、備考を入れてから保存してください");
+      ui.afterFocus = { field: "name" };
+      const el = document.querySelector('[data-field="name"]');
+      if (el) el.focus();
+      return;
+    }
+    s.status = "entered";
+  }
+  advanceFrom(s);
+}
+function markNoForm() {
+  const s = current();
+  if (!s) return;
+  s.status = "noform";
+  s.assigned = null;
+  s.pinned = false;
+  advanceFrom(s);
+}
+function advanceFrom(s) {
+  const n = parseInt(norm(s.number), 10);
+  const nextNum = Number.isNaN(n) ? String(nextNumber()) : String(n + 1);
+  let next = state.students.find((o) => o.id !== s.id && norm(o.number) === norm(nextNum));
+  if (!next) {
+    next = blankStudent(nextNum);
+    state.students.push(next);
+  }
+  ui.currentId = next.id;
+  ui.activeSlot = null;
+  resetUndo();
+  ui.afterFocus = next.name
+    ? { slot: state.settings.dates[0].id + "|" + state.settings.times[0] }
+    : { field: "name" };
+  render();
+  flash(s.number + "番を保存しました");
+}
+function deleteStudent(id) {
+  const s = state.students.find((x) => x.id === (id || ui.currentId));
+  if (!s) return;
+  if (!confirm(s.number + "番 " + (s.name || "氏名未入力") + " を削除します。")) return;
+  state.students = state.students.filter((x) => x.id !== s.id);
+  if (ui.currentId === s.id) ui.currentId = sortedStudents()[0] ? sortedStudents()[0].id : null;
+  if (ui.holdId === s.id) ui.holdId = null;
+  resetUndo();
+  render();
+}
+function undoMarks() {
+  const item = undoStack.pop();
+  if (!item) {
+    flash("戻せる×の操作がありません");
+    return;
+  }
+  const s = state.students.find((x) => x.id === item.id);
+  if (!s) return;
+  s.marks = item.marks;
+  saveQuiet();
+  if (current() && current().id === s.id && ui.view === "entry") {
+    repaintGrid(s);
+    flash(s.number + "番の印を一つ戻しました");
+  } else render();
+}
+function fillDay(dateId, mark) {
+  const s = current();
+  if (!s) return;
+  snapshotMarks(s);
+  for (const t of state.settings.times) {
+    const key = dateId + "|" + t;
+    if (mark) s.marks[key] = mark;
+    else delete s.marks[key];
+  }
+  saveQuiet();
+  repaintGrid(s);
+}
+function moveStudent(s, dateId, time) {
+  if (!s || !slotExists({ dateId: dateId, time: time })) return;
+  if (s.assigned && s.assigned.dateId === dateId && s.assigned.time === time) {
+    flash("すでにその時間です");
+    return;
+  }
+  if (s.status === "noform") {
+    if (!confirm("用紙なしにしています。この時間に入れますか？")) return;
+    s.status = "entered";
+  } else if (s.status === "pending") {
+    if (!confirm("まだ転記を確定していません。空欄は来られるものとして、この時間に入れますか？")) return;
+    s.status = "entered";
+  }
+  if (isBreak(dateId, time)) {
+    if (!confirm("この時間は教師の休憩です。休憩を外して入れますか？")) return;
+    state.settings.breaks = breakList().filter((k) => k !== dateId + "|" + time);
+  }
+  if (s.marks && s.marks[dateId + "|" + time] === "x") {
+    if (!confirm("この時間は×です。それでも入れますか？")) return;
+  }
+  const other = state.students.find((o) => o.id !== s.id && o.assigned && o.assigned.dateId === dateId && o.assigned.time === time);
+  if (other) {
+    const src = s.assigned;
+    const otherBlocked = src && other.marks && other.marks[src.dateId + "|" + src.time] === "x";
+    if (src && !otherBlocked) {
+      if (!confirm(other.number + "番 " + (other.name || "") + "さんと入れ替えます。")) return;
+      other.assigned = { dateId: src.dateId, time: src.time };
+      other.pinned = true;
+    } else {
+      if (!confirm(other.number + "番 " + (other.name || "") + "さんを外して、ここに入れます。")) return;
+      other.assigned = null;
+      other.pinned = false;
+    }
+  }
+  s.assigned = { dateId: dateId, time: time };
+  s.pinned = true;
+  if (ui.holdId === s.id) ui.holdId = null;
+  render();
+  flash("動かした人は固定しました。選択は外しました。次の人の名前を押せます。");
+}
+function autoConfirmText(moveCount, breakCount) {
+  const bits = [];
+  if (moveCount) bits.push("固定していない" + moveCount + "人の時間を、希望に合わせて組み直します。");
+  if (breakCount) bits.push("休憩に入っている" + breakCount + "人は、固定していても別の時間へ動かします。");
+  if (breakList().length) bits.push("休憩に指定した時間は、空けたままにします。");
+  return bits.join("\n");
+}
+function toggleBreak(dateId, time) {
+  const key = dateId + "|" + time;
+  const list = breakList();
+  const index = list.indexOf(key);
+  if (index >= 0) {
+    list.splice(index, 1);
+    render();
+    return;
+  }
+  list.push(key);
+  const who = occupant(dateId, time);
+  render();
+  if (who) flash("入っている人は、組み直すと別の時間へ動きます。");
+}
+function toggleBreakRow(time) {
+  const dates = state.settings.dates;
+  const list = breakList();
+  const all = dates.length > 0 && dates.every((d) => isBreak(d.id, time));
+  if (all) {
+    state.settings.breaks = list.filter((k) => k.split("|")[1] !== time);
+    render();
+    flash("この時間の休憩を外しました。");
+    return;
+  }
+  let occupied = false;
+  dates.forEach((d) => {
+    const key = d.id + "|" + time;
+    if (list.indexOf(key) < 0) list.push(key);
+    if (occupant(d.id, time)) occupied = true;
+  });
+  render();
+  flash(occupied ? "この時間をすべての日で休憩にしました。入っている人は、組み直すと動きます。" : "この時間をすべての日で休憩にしました。");
+}
+function clearBreaks() {
+  if (!breakList().length) return;
+  state.settings.breaks = [];
+  render();
+  flash("休憩の指定を消しました。予定はそのままです。");
+}
+function rebuildAroundBreaks() {
+  const closed = breakList().slice();
+  if (!closed.length) {
+    flash("先に「休憩を指定」で、空けたい時間を選んでください。");
+    ui.breakMode = true;
+    render();
+    return;
+  }
+  const displaced = state.students.filter((s) => s.status === "entered" && sittingOnBreak(s));
+  if (!displaced.length) {
+    flash("休憩の時間は、すでに空いています。");
+    return;
+  }
+  const unassigned = state.students.filter((s) => s.status === "entered" && !s.assigned);
+  let message = "休憩は" + closed.length + "枠です。この時間に入っている" + displaced.length + "人を、空いている時間へ動かします。それ以外の人の時間はこのままです。";
+  if (unassigned.length) message += "\n未割当の" + unassigned.length + "人も、空いていれば入れます。";
+  if (!confirm(message)) return;
+  const blocks = {};
+  const hasO = {};
+  for (const s of state.students) {
+    blocks[s.id] = blocksForStudent(s, state.settings, state.otherClasses);
+    hasO[s.id] = Object.values(s.marks || {}).includes("o");
+  }
+  const closedSet = new Set(closed);
+  const virtual = state.students.map((s) => {
+    const onBreak = sittingOnBreak(s);
+    const keep = s.status === "entered" && s.assigned && !onBreak && slotExists(s.assigned);
+    return {
+      id: s.id,
+      number: s.number,
+      status: s.status,
+      marks: s.marks,
+      elementarySibling: s.elementarySibling,
+      pinned: !!keep,
+      assigned: onBreak ? null : s.assigned,
+    };
+  });
+  const plan = planAssignments({
+    students: virtual,
+    dates: state.settings.dates,
+    times: state.settings.times,
+    fillOrder: state.settings.fillOrder,
+    blocks: blocks,
+    hasO: hasO,
+    closed: closed,
+  });
+  const displacedIds = new Set(displaced.map((s) => s.id));
+  const touch = new Set(displaced.map((s) => s.id).concat(unassigned.map((s) => s.id)));
+  let movedOff = 0;
+  let stuck = 0;
+  for (const s of state.students) {
+    if (!touch.has(s.id)) continue;
+    if (!Object.prototype.hasOwnProperty.call(plan.assignments, s.id)) continue;
+    const next = plan.assignments[s.id];
+    if (displacedIds.has(s.id)) s.pinned = false;
+    if (next && displacedIds.has(s.id)) movedOff += 1;
+    if (!next) stuck += 1;
+    s.assigned = next;
+  }
+  render();
+  let msg = movedOff + "人を休憩の外へ動かしました。ほかの人の時間はこのままです。";
+  if (stuck) msg += stuck + "人は表の下に名前を残しました。名前を押すと、空いている時間が分かります。";
+  flash(msg);
+}
+function runAuto() {
+  const unfinished = state.students.filter((s) => s.status === "pending" && sheetHasContent(s));
+  if (unfinished.length) {
+    const ok = confirm(unfinished.length + "人は書き写していますが、まだ確定していません。\n空欄は来られるものとして確定し、割り当てに含めますか？\nキャンセルすると、確定済みの人だけで組みます。");
+    if (ok) unfinished.forEach((s) => { s.status = "entered"; });
+  }
+  const entered = state.students.filter((s) => s.status === "entered");
+  if (!entered.length) {
+    flash("先に転記を確定してください");
+    return;
+  }
+  const willMove = entered.filter((s) => !s.pinned && s.assigned);
+  const breakSitters = entered.filter(sittingOnBreak);
+  if ((willMove.length || breakSitters.length) && !confirm(autoConfirmText(willMove.length, breakSitters.length))) return;
+  for (const s of state.students) {
+    if (s.assigned && !slotExists(s.assigned)) {
+      s.assigned = null;
+      s.pinned = false;
+    }
+  }
+  const blocks = {};
+  const hasO = {};
+  for (const s of state.students) {
+    blocks[s.id] = blocksForStudent(s, state.settings, state.otherClasses);
+    hasO[s.id] = Object.values(s.marks || {}).includes("o");
+  }
+  const plan = planAssignments({
+    students: state.students,
+    dates: state.settings.dates,
+    times: state.settings.times,
+    fillOrder: state.settings.fillOrder,
+    blocks: blocks,
+    hasO: hasO,
+    closed: breakList().slice(),
+  });
+  for (const s of state.students) {
+    if (s.status !== "entered") continue;
+    if (!Object.prototype.hasOwnProperty.call(plan.assignments, s.id)) continue;
+    if (plan.clearedPinned.includes(s.id)) {
+      s.pinned = false;
+      s.assigned = plan.assignments[s.id];
+      continue;
+    }
+    if (s.pinned) continue;
+    s.assigned = plan.assignments[s.id];
+  }
+  pullSameClassTogether(state.students, {
+    grade: state.settings.grade,
+    className: state.settings.className,
+    dates: state.settings.dates,
+    times: state.settings.times,
+    blocks: blocks,
+    closed: breakList().slice(),
+  });
+  const left = state.students.filter((s) => s.status === "entered" && !s.assigned).length;
+  const overlap = state.students.filter((s) => issuesFor(s).some((i) => i.level === "bad" && i.text.indexOf("兄弟") >= 0)).length;
+  render();
+  let msg = "割り当てました。備考の文章は自動では読めないので、見直しで確認してください。";
+  if (left) msg = left + "人は置ける空きがありません。" + msg;
+  if (overlap) msg = "兄弟と時間が重なっている人が" + overlap + "人います。" + msg;
+  flash(msg);
+}
+function download(filename, text, type) {
+  const blob = new Blob([text], { type: type || "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+}
+function exportJson() {
+  const data = {
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    settings: state.settings,
+    students: state.students,
+    otherClasses: state.otherClasses,
+  };
+  download("懇談_" + classLabel() + ".json", JSON.stringify(data, null, 2), "application/json");
+  flash("ファイルを保存しました。USBや共有フォルダに置いてください");
+}
+function csvEsc(value) {
+  const s = String(value ?? "");
+  if (/[",\r\n]/.test(s)) return '"' + s.replace(/"/g, '""') + '"';
+  return s;
+}
+function printSchedule() {
+  document.body.classList.add("print-sheet");
+  const done = () => {
+    document.body.classList.remove("print-sheet");
+    window.removeEventListener("afterprint", done);
+  };
+  window.addEventListener("afterprint", done);
+  window.print();
+}
+function exportScheduleExcel() {
+  const dates = state.settings.dates;
+  const times = state.settings.times;
+  const header = ["時間"].concat(dates.map((d) => d.label + (d.elementary ? "（小学校も懇談）" : "")));
+  const lines = [header.map(csvEsc).join(",")];
+  times.forEach((t) => {
+    const row = [rangeLabel(t, times)].concat(dates.map((d) => scheduleCellText(d, t)));
+    lines.push(row.map(csvEsc).join(","));
+  });
+  const left = unplacedStudents().map((s) => (s.number ? s.number + " " : "") + (s.name || "氏名未入力"));
+  if (left.length) lines.push(["どこにも入っていない人", left.join("、")].map(csvEsc).join(","));
+  download("懇談_" + classLabel() + "_一覧表.csv", "\uFEFF" + lines.join("\r\n"), "text/csv");
+  flash("一覧表を保存しました。Excelで開いてください。");
+}
+function exportCsv() {
+  const lines = ["番号,氏名,状態,日付,開始,終了,兄弟,備考,調整メモ"];
+  sortedStudents().forEach((s) => {
+    const meta = assignmentMeta(s);
+    const end = meta ? rangeLabel(meta.time, state.settings.times).split("～")[1] || "" : "";
+    const sibs = effectiveSiblings(s).map((sib) => {
+      const when = (!sib.ignoreImport && importedWhen(sib, state.otherClasses)) || manualWhen(sib, state.settings);
+      return sibLabel(sib) + (when ? "（" + when.dateLabel + " " + when.time + "）" : "");
+    }).join(" / ");
+    const status = s.status === "entered" ? "確定" : s.status === "noform" ? "用紙なし" : "未確定";
+    lines.push([
+      s.number, s.name, status, meta ? meta.dateLabel : "", meta ? meta.time : "", end, sibs, s.note, s.teacherMemo,
+    ].map(csvEsc).join(","));
+  });
+  download("懇談_" + classLabel() + "_一覧.csv", "\uFEFF" + lines.join("\r\n"), "text/csv");
+  flash("一覧のファイルを保存しました。Excelで開けます");
+}
+function pickFile(mode) {
+  ui.importMode = mode;
+  const input = document.getElementById("file-import");
+  input.value = "";
+  input.click();
+}
+function readJsonFile(file, mode) {
+  ui.importMode = mode || ui.importMode || "replace";
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const data = JSON.parse(String(reader.result || ""));
+      if (ui.importMode === "other") mergeOther(data);
+      else replaceAll(data);
+    } catch (err) {
+      flash("このファイルは読み込めませんでした");
+    }
+  };
+  reader.readAsText(file, "utf-8");
+}
+function onFile(e) {
+  const file = e.target.files && e.target.files[0];
+  if (!file) return;
+  readJsonFile(file);
+}
+function replaceAll(data) {
+  if (!data || !Array.isArray(data.students)) {
+    flash("懇談アプリの保存ファイルではないようです");
+    return;
+  }
+  const prepared = prepareImport(data);
+  const label = (prepared.settings.grade || "") + "年" + (prepared.settings.className || "") + "組";
+  if (!confirm(label + " のファイルです（生徒" + prepared.students.length + "人）。今の入力と入れ替えます。")) return;
+  state = normalizeState(prepared);
+  ui.currentId = sortedStudents()[0] ? sortedStudents()[0].id : null;
+  ui.holdId = null;
+  ui.timesText = null;
+  ui.view = state.students.some((s) => s.assigned) ? "board" : "entry";
+  resetUndo();
+  render();
+  const notes = state.students.filter((s) => (s.note || "").trim()).length;
+  const sibs = state.students.filter((s) => effectiveSiblings(s).length).length;
+  flash(state.students.length + "人を読み込みました。備考 " + notes + "人、兄弟 " + sibs + "人です。");
+}
+function mergeOther(data) {
+  if (!data || !Array.isArray(data.students)) {
+    flash("懇談アプリの保存ファイルではないようです");
+    return;
+  }
+  const prepared = normalizeState(prepareImport(data));
+  const snap = {
+    id: uid(),
+    schoolName: prepared.settings.schoolName || "",
+    grade: String(prepared.settings.grade || ""),
+    className: String(prepared.settings.className || ""),
+    title: prepared.settings.title || "",
+    dates: prepared.settings.dates || [],
+    students: prepared.students.map((s) => ({
+      number: s.number != null ? String(s.number) : "",
+      name: s.name || "",
+      assigned: s.assigned && s.assigned.dateId && s.assigned.time ? { dateId: s.assigned.dateId, time: s.assigned.time } : null,
+      status: s.status || "entered",
+      siblings: s.siblings || [],
+    })),
+  };
+  if (norm(snap.grade) === norm(state.settings.grade) && normClass(snap.className) === normClass(state.settings.className)) {
+    if (!confirm("今開いているクラスと同じ学年・組です。突き合わせ用として読み込みますか？")) return;
+  }
+  const idx = state.otherClasses.findIndex((c) => norm(c.grade) === norm(snap.grade) && normClass(c.className) === normClass(snap.className));
+  if (idx >= 0) snap.id = state.otherClasses[idx].id;
+  if (idx >= 0) state.otherClasses[idx] = snap;
+  else state.otherClasses.push(snap);
+  render();
+  flash(snap.grade + "年" + snap.className + "組を突き合わせに入れました");
+}
+function applyTimes() {
+  const raw = ui.timesText != null ? ui.timesText : state.settings.times.join("\n");
+  const lines = raw.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+  const times = [];
+  const bad = [];
+  for (const line of lines) {
+    const t = normalizeTime(line);
+    if (!t) bad.push(line);
+    else if (!times.includes(t)) times.push(t);
+  }
+  if (bad.length) {
+    flash("読み取れない行があります: " + bad.join("、"));
+    return;
+  }
+  if (!times.length) {
+    flash("時間を1つ以上入れてください");
+    return;
+  }
+  const removed = state.settings.times.filter((t) => !times.includes(t));
+  state.settings.times = times;
+  if (removed.length) {
+    state.settings.breaks = breakList().filter((k) => removed.indexOf(k.split("|")[1]) < 0);
+    for (const s of state.students) {
+      for (const key of Object.keys(s.marks)) {
+        if (removed.includes(key.split("|")[1])) delete s.marks[key];
+      }
+      if (s.assigned && removed.includes(s.assigned.time)) {
+        s.assigned = null;
+        s.pinned = false;
+      }
+    }
+  }
+  ui.timesText = null;
+  render();
+  flash("時間を反映しました");
+}
+function applyRoster() {
+  const text = ui.rosterText || "";
+  const lines = text.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+  let added = 0;
+  let named = 0;
+  for (const line of lines) {
+    const m = line.match(/^([0-9０-９]+)[\s　、,.\t]+(.+)$/) || line.match(/^([0-9０-９]+)$/);
+    if (!m) continue;
+    const number = norm(m[1]);
+    const name = (m[2] || "").trim();
+    let s = state.students.find((o) => norm(o.number) === number);
+    if (!s) {
+      s = blankStudent(number);
+      if (name) s.name = name;
+      state.students.push(s);
+      added += 1;
+      if (name) named += 1;
+    } else if (name && !normName(s.name)) {
+      s.name = name;
+      named += 1;
+    }
+  }
+  ui.rosterText = "";
+  if (!current() && state.students.length) ui.currentId = sortedStudents()[0].id;
+  render();
+  flash(added + "人を追加しました" + (named ? "（氏名を入れたのは" + named + "人）" : ""));
+}
+function addSamples() {
+  if (state.settings.dates.length < 4 || state.settings.times.length < 6) {
+    flash("練習用の例は、日が4つ以上、時間が6つ以上あるときに入れられます");
+    return;
+  }
+  const addingOnto = state.students.length > 0;
+  if (addingOnto && !confirm("今の名簿は残します。練習用の生徒を901番から追加します。")) return;
+  if (!addingOnto && !confirm("練習用の生徒を8人と、突き合わせ用の2年3組を入れます。あとから消せます。")) return;
+  const base = addingOnto ? 901 : 1;
+  const dates = state.settings.dates;
+  const times = state.settings.times;
+  const later = times.filter((t) => t >= "15:30");
+  const fromThree = times.filter((t) => t >= "15:00");
+  function make(num, name, status) {
+    const s = blankStudent(String(base + num));
+    s.name = name;
+    s.status = status || "entered";
+    return s;
+  }
+  function crossOut(s, dateIndex, list) {
+    const id = dates[dateIndex].id;
+    for (const t of list) s.marks[id + "|" + t] = "x";
+  }
+  const aoki = make(0, "（練習）青木 蓮");
+  const ito = make(1, "（練習）伊藤 桜");
+  crossOut(ito, 1, times);
+  crossOut(ito, 0, fromThree);
+  const ueda = make(2, "（練習）上田 湊");
+  crossOut(ueda, 3, later);
+  ueda.note = "お話の最後でいいので、小学校から連絡している件を確認したい、と書いてあります。";
+  const endo = make(3, "（練習）遠藤 蒼");
+  endo.siblings[0] = Object.assign(blankSib(), { grade: "2", className: "3", number: "15", name: "（練習）遠藤 碧" });
+  const yui = make(4, "（練習）加藤 結衣");
+  yui.siblings[0] = Object.assign(blankSib(), { grade: state.settings.grade, className: state.settings.className, number: String(base + 5), name: "（練習）加藤 陽太" });
+  const haru = make(5, "（練習）加藤 陽太");
+  haru.siblings[0] = Object.assign(blankSib(), { grade: state.settings.grade, className: state.settings.className, number: String(base + 4), name: "（練習）加藤 結衣" });
+  const lateTwo = times.slice(-3, -1);
+  times.forEach((t) => {
+    if (!lateTwo.includes(t)) haru.marks[dates[0].id + "|" + t] = "x";
+  });
+  for (let i = 1; i < dates.length; i += 1) crossOut(haru, i, times);
+  const kimura = make(6, "（練習）木村 凪");
+  const kimuraOpen = times.slice(-2);
+  dates.forEach((d, i) => {
+    times.forEach((t) => {
+      if (!(i === dates.length - 1 && kimuraOpen.includes(t))) kimura.marks[d.id + "|" + t] = "x";
+    });
+  });
+  const matsu = make(7, "（練習）松本 葵");
+  crossOut(matsu, 0, times);
+  crossOut(matsu, 1, times);
+  matsu.marks[dates[2].id + "|" + times[0]] = "o";
+  matsu.marks[dates[2].id + "|" + times[1]] = "o";
+  const people = [aoki, ito, ueda, endo, yui, haru, kimura, matsu];
+  state.students.push(...people);
+  const sampleClass = {
+    id: "sample-2-3",
+    schoolName: state.settings.schoolName,
+    grade: "2",
+    className: "3",
+    title: "練習用2年3組",
+    dates: state.settings.dates.map((d) => ({ id: d.id, label: d.label, elementary: !!d.elementary })),
+    students: [{
+      number: "15",
+      name: "（練習）遠藤 碧",
+      assigned: { dateId: dates[0].id, time: times[0] },
+      status: "entered",
+      siblings: [],
+    }],
+  };
+  const idx = state.otherClasses.findIndex((c) => c.title === "練習用2年3組");
+  if (idx >= 0) state.otherClasses[idx] = sampleClass;
+  else state.otherClasses.push(sampleClass);
+  ui.currentId = aoki.id;
+  ui.view = "entry";
+  render();
+  flash("練習用を入れました。予定表の「希望から割り当てる」を押すと、組み方を試せます。");
+}
+function deleteSamples() {
+  const before = state.students.length;
+  state.students = state.students.filter((s) => !String(s.name).startsWith("（練習）"));
+  state.otherClasses = state.otherClasses.filter((c) => c.title !== "練習用2年3組");
+  if (ui.currentId && !current()) ui.currentId = state.students[0] ? sortedStudents()[0].id : null;
+  if (ui.holdId && !state.students.some((s) => s.id === ui.holdId)) ui.holdId = null;
+  render();
+  flash((before - state.students.length) + "人の練習用を消しました");
+}
+function deleteAll() {
+  if (!confirm("このクラスの生徒、割り当て、読み込んだ他クラスを消します。設定の日付は残します。ファイルに保存済みですか？")) return;
+  state.students = [];
+  state.otherClasses = [];
+  ui.currentId = null;
+  ui.holdId = null;
+  resetUndo();
+  render();
+  flash("入力を消しました");
+}
+
+function onClick(e) {
+  const t = e.target.closest("[data-action]");
+  if (!t || !document.getElementById("app").contains(t)) return;
+  const action = t.dataset.action;
+  if (action === "set-view") {
+    ui.view = t.dataset.view;
+    if (ui.view === "entry" && !current() && state.students.length) ui.currentId = sortedStudents()[0].id;
+    render();
+    return;
+  }
+  if (action === "confirm-settings") {
+    state.settings.confirmed = true;
+    render();
+    return;
+  }
+  if (action === "export") { exportJson(); return; }
+  if (action === "export-csv") { exportCsv(); return; }
+  if (action === "import-replace") { pickFile("replace"); return; }
+  if (action === "import-other") { pickFile("other"); return; }
+  if (action === "print") { window.print(); return; }
+  if (action === "print-schedule") { printSchedule(); return; }
+  if (action === "export-schedule") { exportScheduleExcel(); return; }
+  if (action === "add-student") { addStudent(); return; }
+  if (action === "select-student") { selectStudent(t.dataset.id); return; }
+  if (action === "close-detail") {
+    closeDetail();
+    render();
+    return;
+  }
+  if (action === "toggle-detail") {
+    const id = t.dataset.id;
+    const where = t.dataset.where || "sheet";
+    ui.detailStamp = Date.now();
+    if (ui.detailId === id && ui.detailWhere === where) closeDetail();
+    else {
+      ui.detailId = id;
+      ui.detailWhere = where;
+    }
+    render();
+    return;
+  }
+  if (action === "edit-student") {
+    ui.currentId = t.dataset.id;
+    ui.view = "entry";
+    ui.afterFocus = { field: "name" };
+    resetUndo();
+    render();
+    return;
+  }
+  if (action === "save-next") { saveAndNext(); return; }
+  if (action === "noform") { markNoForm(); return; }
+  if (action === "delete-student") { deleteStudent(t.dataset.id); return; }
+  if (action === "undo") { undoMarks(); return; }
+  if (action === "enter-grid") {
+    const d = state.settings.dates[0];
+    const time = state.settings.times[0];
+    if (d && time) focusSlot(d.id + "|" + time);
+    return;
+  }
+  if (action === "toggle-cell") {
+    const s = current();
+    if (!s) return;
+    const slot = t.dataset.slot;
+    const cur = s.marks[slot] || "";
+    setMark(s, slot, cur === "x" ? "" : "x");
+    focusSlot(slot);
+    return;
+  }
+  if (action === "fill-day") { fillDay(t.dataset.date, "x"); return; }
+  if (action === "clear-day") { fillDay(t.dataset.date, ""); return; }
+  if (action === "add-sibling") {
+    const s = current();
+    if (!s) return;
+    s.siblings.push(blankSib());
+    ui.afterFocus = { selector: '[data-sib="' + (s.siblings.length - 1) + '"][data-part="grade"]' };
+    render();
+    return;
+  }
+  if (action === "remove-sibling") {
+    const s = current();
+    if (!s) return;
+    s.siblings.splice(Number(t.dataset.index), 1);
+    render();
+    return;
+  }
+  if (action === "auto-assign") { runAuto(); return; }
+  if (action === "toggle-break-mode") {
+    ui.breakMode = !ui.breakMode;
+    render();
+    return;
+  }
+  if (action === "toggle-break-row") { toggleBreakRow(t.dataset.time); return; }
+  if (action === "rebuild-breaks") { rebuildAroundBreaks(); return; }
+  if (action === "clear-breaks") { clearBreaks(); return; }
+  if (action === "clear-all-pins") {
+    state.students.forEach((s) => { s.pinned = false; });
+    render();
+    flash("固定を外しました。次の自動割り当てで動くようになります");
+    return;
+  }
+  if (action === "clear-hold") {
+    ui.holdId = null;
+    render();
+    return;
+  }
+  if (action === "place-slot") {
+    const dateId = t.dataset.date;
+    const time = t.dataset.time;
+    if (ui.breakMode) {
+      toggleBreak(dateId, time);
+      return;
+    }
+    const who = occupant(dateId, time);
+    if (!ui.holdId) {
+      if (who) { ui.holdId = who.id; render(); return; }
+      flash("先に、動かす人の名前を押してください");
+      return;
+    }
+    const s = state.students.find((x) => x.id === ui.holdId);
+    if (who && s && who.id === s.id) {
+      ui.holdId = null;
+      render();
+      return;
+    }
+    moveStudent(s, dateId, time);
+    return;
+  }
+  if (action === "unassign") {
+    const s = state.students.find((x) => x.id === (t.dataset.id || ui.holdId));
+    if (!s) return;
+    s.assigned = null;
+    s.pinned = false;
+    render();
+    return;
+  }
+  if (action === "unpin") {
+    const s = state.students.find((x) => x.id === t.dataset.id);
+    if (s) s.pinned = false;
+    render();
+    return;
+  }
+  if (action === "sort") { ui.boardSort = t.dataset.sort; render(); return; }
+  if (action === "filter") { ui.reviewFilter = t.dataset.filter; render(); return; }
+  if (action === "apply-assign") { applyAssignFromCard(t.dataset.id); return; }
+  if (action === "move-to") { moveStudent(state.students.find((s) => s.id === t.dataset.id), t.dataset.date, t.dataset.time); return; }
+  if (action === "flag-elem") {
+    const s = state.students.find((x) => x.id === t.dataset.id);
+    if (!s) return;
+    s.elementarySibling = true;
+    render();
+    flash("小学校の懇談を考慮するようにしました。希望から割り当てるを押すと、その日を後回しにします");
+    return;
+  }
+  if (action === "ignore-import") {
+    const s = state.students.find((x) => x.id === t.dataset.id);
+    if (!s) return;
+    s.siblings[Number(t.dataset.index)].ignoreImport = true;
+    render();
+    return;
+  }
+  if (action === "use-import") {
+    const s = state.students.find((x) => x.id === t.dataset.id);
+    if (!s) return;
+    const sib = s.siblings[Number(t.dataset.index)];
+    sib.ignoreImport = false;
+    sib.whenDateId = "";
+    sib.whenTime = "";
+    render();
+    return;
+  }
+  if (action === "remove-other") {
+    state.otherClasses = state.otherClasses.filter((c) => c.id !== t.dataset.id);
+    render();
+    return;
+  }
+  if (action === "add-date") {
+    state.settings.dates.push({ id: uid(), label: "新しい日", elementary: false });
+    render();
+    return;
+  }
+  if (action === "remove-date") {
+    const id = t.dataset.date;
+    if (state.settings.dates.length <= 1) { flash("日は1つ以上必要です"); return; }
+    if (!confirm("この日を削除します。この日の×と割り当ても消えます。")) return;
+    state.settings.dates = state.settings.dates.filter((d) => d.id !== id);
+    state.settings.breaks = breakList().filter((k) => k.indexOf(id + "|") !== 0);
+    for (const s of state.students) {
+      for (const key of Object.keys(s.marks)) if (key.indexOf(id + "|") === 0) delete s.marks[key];
+      if (s.assigned && s.assigned.dateId === id) { s.assigned = null; s.pinned = false; }
+    }
+    render();
+    return;
+  }
+  if (action === "move-date") {
+    const arr = state.settings.dates;
+    const i = arr.findIndex((d) => d.id === t.dataset.date);
+    const j = i + Number(t.dataset.dir);
+    if (i < 0 || j < 0 || j >= arr.length) return;
+    const tmp = arr[i];
+    arr[i] = arr[j];
+    arr[j] = tmp;
+    render();
+    return;
+  }
+  if (action === "apply-times") { applyTimes(); return; }
+  if (action === "apply-roster") { applyRoster(); return; }
+  if (action === "add-sample") { addSamples(); return; }
+  if (action === "delete-sample") { deleteSamples(); return; }
+  if (action === "delete-all") { deleteAll(); return; }
+}
+function onInput(e) {
+  const t = e.target;
+  if (t.dataset.field === "search") {
+    ui.query = t.value;
+    document.querySelectorAll("[data-student-row]").forEach((row) => {
+      const hay = ((row.dataset.number || "") + "\n" + (row.dataset.name || "")).toLowerCase();
+      row.hidden = !!(ui.query.trim() && !hay.includes(ui.query.trim().toLowerCase()));
+    });
+    return;
+  }
+  if (t.dataset.field === "number") { onNumberInput(t); return; }
+  if (t.dataset.field === "name") {
+    const s = current();
+    if (!s) return;
+    s.name = t.value;
+    saveQuiet();
+    updateIdentity();
+    updateListMeta(s);
+    return;
+  }
+  if (t.dataset.field === "note") {
+    const s = current();
+    if (!s) return;
+    s.note = t.value;
+    saveQuiet();
+    updateListMeta(s);
+    return;
+  }
+  if (t.dataset.field === "teacherMemo") {
+    const s = state.students.find((x) => x.id === t.dataset.id);
+    if (!s) return;
+    s.teacherMemo = t.value;
+    saveQuiet();
+    return;
+  }
+  if (t.dataset.sib != null && t.dataset.part) {
+    const s = current();
+    if (!s) return;
+    s.siblings[Number(t.dataset.sib)][t.dataset.part] = t.value;
+    saveQuiet();
+    updateListMeta(s);
+    return;
+  }
+  if (t.dataset.field === "schoolName") { state.settings.schoolName = t.value; saveQuiet(); syncBrand(); return; }
+  if (t.dataset.field === "grade") { state.settings.grade = t.value; saveQuiet(); syncBrand(); return; }
+  if (t.dataset.field === "className") { state.settings.className = t.value; saveQuiet(); syncBrand(); return; }
+  if (t.dataset.field === "title") { state.settings.title = t.value; saveQuiet(); syncBrand(); return; }
+  if (t.dataset.field === "date-label") {
+    const d = state.settings.dates.find((x) => x.id === t.dataset.dateId);
+    if (d) d.label = t.value;
+    saveQuiet();
+    return;
+  }
+  if (t.dataset.field === "timesText") { ui.timesText = t.value; return; }
+  if (t.dataset.field === "rosterText") { ui.rosterText = t.value; return; }
+}
+function onChange(e) {
+  const t = e.target;
+  if (t.dataset.field === "reviewed") {
+    const s = state.students.find((x) => x.id === t.dataset.id);
+    if (s) s.reviewed = t.checked;
+    render();
+    return;
+  }
+  if (t.dataset.field === "elementarySibling") {
+    const s = state.students.find((x) => x.id === t.dataset.id);
+    if (s) s.elementarySibling = t.checked;
+    render();
+    return;
+  }
+  if (t.dataset.field === "date-elementary") {
+    const d = state.settings.dates.find((x) => x.id === t.dataset.dateId);
+    if (d) d.elementary = t.checked;
+    saveQuiet();
+    return;
+  }
+  if (t.dataset.field === "fillOrder") {
+    state.settings.fillOrder = t.value;
+    saveQuiet();
+    return;
+  }
+  if (t.dataset.field === "whenDateId" || t.dataset.field === "whenTime") {
+    const s = state.students.find((x) => x.id === t.dataset.id);
+    if (!s) return;
+    const sib = s.siblings[Number(t.dataset.index)];
+    sib[t.dataset.field] = t.value;
+    if (t.value) sib.ignoreImport = true;
+    render();
+    return;
+  }
+}
+function onKey(e) {
+  if ((e.ctrlKey || e.metaKey) && e.key === "Enter" && ui.view === "entry") {
+    e.preventDefault();
+    saveAndNext();
+    return;
+  }
+  const cell = e.target.closest && e.target.closest(".cell");
+  if (!cell) {
+    if (e.key === "Enter" && e.target.dataset && e.target.dataset.field === "name") {
+      e.preventDefault();
+      const s = current();
+      if (!s) return;
+      const slot = (state.settings.dates[0] && state.settings.times[0])
+        ? state.settings.dates[0].id + "|" + state.settings.times[0]
+        : "";
+      if (slot) focusSlot(ui.activeSlot || slot);
+      return;
+    }
+    if (e.key === "Enter" && e.target.dataset && e.target.dataset.field === "number") {
+      e.preventDefault();
+      if (e.target.dataset.pendingId) {
+        ui.currentId = e.target.dataset.pendingId;
+        ui.afterFocus = { field: "name" };
+        resetUndo();
+        render();
+        return;
+      }
+      const name = document.querySelector('[data-field="name"]');
+      if (name) name.focus();
+      return;
+    }
+    return;
+  }
+  if (e.isComposing) return;
+  const s = current();
+  if (!s) return;
+  const slot = cell.dataset.slot;
+  const cur = s.marks[slot] || "";
+  const key = e.key;
+  if (e.code === "KeyX" || key === "x" || key === "X" || key === "×") {
+    e.preventDefault();
+    setMark(s, slot, cur === "x" ? "" : "x");
+    return;
+  }
+  if (e.code === "KeyO" || key === "o" || key === "O" || key === "〇" || key === "○") {
+    e.preventDefault();
+    setMark(s, slot, cur === "o" ? "" : "o");
+    return;
+  }
+  if (key === "Delete" || key === "Backspace") {
+    e.preventDefault();
+    setMark(s, slot, "");
+    return;
+  }
+  if (key === "ArrowUp") { e.preventDefault(); moveActive(-1, 0); return; }
+  if (key === "ArrowDown" || key === "Enter") { e.preventDefault(); moveActive(1, 0); return; }
+  if (key === "ArrowLeft") { e.preventDefault(); moveActive(0, -1); return; }
+  if (key === "ArrowRight") { e.preventDefault(); moveActive(0, 1); return; }
+  if ((e.ctrlKey || e.metaKey) && (key === "z" || key === "Z")) {
+    e.preventDefault();
+    undoMarks();
+  }
+}
+function onContext(e) {
+  const cell = e.target.closest && e.target.closest("[data-action='toggle-cell']");
+  if (!cell) return;
+  e.preventDefault();
+  const s = current();
+  if (!s) return;
+  const slot = cell.dataset.slot;
+  const cur = s.marks[slot] || "";
+  setMark(s, slot, cur === "o" ? "" : "o");
+  focusSlot(slot);
+}
+function applyAssignFromCard(id) {
+  const s = state.students.find((x) => x.id === id);
+  const dateEl = document.querySelector('[data-assign-date="' + CSS.escape(id) + '"]');
+  const timeEl = document.querySelector('[data-assign-time="' + CSS.escape(id) + '"]');
+  if (!s || !dateEl || !timeEl) return;
+  if (!dateEl.value || !timeEl.value) {
+    s.assigned = null;
+    s.pinned = false;
+    render();
+    flash("割り当てを外しました");
+    return;
+  }
+  moveStudent(s, dateEl.value, timeEl.value);
+}
+
+function init() {
+  const app = document.getElementById("app");
+  app.addEventListener("click", onClick);
+  app.addEventListener("input", onInput);
+  app.addEventListener("change", onChange);
+  app.addEventListener("keydown", onKey);
+  app.addEventListener("contextmenu", onContext);
+  app.addEventListener("focusout", (e) => {
+    const t = e.target;
+    if (!t.dataset || t.dataset.field !== "number" || !t.dataset.pendingId) return;
+    const s = current();
+    if (s && t.isConnected) t.value = s.number;
+    delete t.dataset.pendingId;
+    showNumberWarn("");
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape") return;
+    const tag = e.target && e.target.tagName;
+    if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+    let changed = false;
+    if (ui.detailId) {
+      closeDetail();
+      changed = true;
+    }
+    if (ui.view === "board" && ui.holdId) {
+      ui.holdId = null;
+      changed = true;
+    }
+    if (changed) render();
+  });
+  document.addEventListener("click", (e) => {
+    if (!ui.detailId) return;
+    if (Date.now() - (ui.detailStamp || 0) < 80) return;
+    const el = e.target && e.target.closest ? e.target : (e.target && e.target.parentElement);
+    if (!el || !el.closest) return;
+    if (el.closest("[data-action='toggle-detail']") || el.closest("#detail-bubble")) return;
+    closeDetail();
+    render();
+  });
+  document.addEventListener("scroll", () => { if (ui.detailId) placeBubble(); }, true);
+  window.addEventListener("resize", () => { if (ui.detailId) placeBubble(); });
+  document.getElementById("file-import").addEventListener("change", onFile);
+  document.addEventListener("dragover", (e) => {
+    if (e.dataTransfer && Array.from(e.dataTransfer.types || []).indexOf("Files") >= 0) e.preventDefault();
+  });
+  document.addEventListener("drop", (e) => {
+    const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+    if (!file) return;
+    e.preventDefault();
+    ui.importMode = "replace";
+    readJsonFile(file, "replace");
+  });
+  if (!current() && state.students.length && ui.view === "entry") ui.currentId = sortedStudents()[0].id;
+  render();
+}
+init();
+</script>
+</body>
+</html>
